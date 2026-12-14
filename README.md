@@ -13,8 +13,8 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Bundle, CI, repo setup | Code ready, first deploy pending |
-| 1 | Messy sources, medallion pipeline, 12 expectations, quarantine | Code ready, first pipeline run pending |
+| 0 | Bundle, CI, repo setup | Done |
+| 1 | Messy sources, medallion pipeline, 12 expectations, quarantine | Done, verified against the truth file |
 | 2 | LLM-proposed mappings and PII tags, PR approval, Unity Catalog write-back | Planned |
 | 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Planned |
 | 4 | Snowflake and BigQuery targets, cross-platform parity test | Planned |
@@ -104,8 +104,9 @@ Requires the [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install.
 ```powershell
 databricks auth login --host https://<your-workspace>.cloud.databricks.com
 databricks bundle validate
-databricks bundle deploy
+databricks bundle deploy           # first time: the pipeline fails with CATALOG_DOES_NOT_EXIST, which is expected
 databricks bundle run setup        # catalog, schemas and landing volume (once)
+databricks bundle deploy           # first time only: now the pipeline and load_data job can be created
 databricks bundle run load_data    # generate all batches, then refresh the pipeline
 databricks bundle run verify       # compare every table with the truth file
 ```
@@ -124,12 +125,33 @@ If your workspace does not let you create a catalog, set `catalog` to an existin
 
 ## Results
 
-Filled in from real pipeline runs. Nothing is reported here until it has run.
+First full run on Databricks Free Edition, 14 December 2026: seed 42, all three batches, serverless.
+`rosetta-verify` passed, so every count below matched `_meta/truth.json` exactly.
+
+| Entity | Rows in bronze | Rows in silver | Rows quarantined |
+|---|---:|---:|---:|
+| Customer | 5,250 | 5,000 | 250 |
+| Service (billing accounts) | 6,095 | 6,095 | 0 |
+| Invoice | 54,581 | 53,510 | 1,071 |
+| Usage event | 292,698 | 288,372 | 4,326 |
+| **Total** | **358,624** | **352,977** | **5,647** |
+
+| Quarantine rule | Rows |
+|---|---:|
+| `customer:duplicate` | 200 |
+| `customer:customer_key_not_null` | 25 |
+| `customer:signup_not_in_future` | 25 |
+| `invoice:invoice_id_not_null` | 268 |
+| `invoice:amount_non_negative` | 268 |
+| `invoice:invoice_has_known_customer` | 535 |
+| `usage_event:event_ts_not_null` | 1,442 |
+| `usage_event:event_ts_not_in_future` | 1,442 |
+| `usage_event:quantity_non_negative` | 1,442 |
+
+Warnings that kept the rows: 50 invalid emails, 107 non-AUD invoices, 577 unknown event types.
+`gold.customer_360` has 5,000 customers. For each entity, conformed rows = silver rows + quarantine rows.
 
 | Measure | Result |
 |---|---|
-| Rows landed / in bronze | not run yet |
-| Rows in silver per entity | not run yet |
-| Rows quarantined, by rule | not run yet |
-| `verify` checks passed | not run yet |
-| Pipeline run time (serverless) | not run yet |
+| Pipeline update (bronze to gold, serverless) | about 70 seconds |
+| `load_data` job (generate data, then the pipeline) | about 2 minutes |
