@@ -1,0 +1,14 @@
+resources:
+  jobs:
+    verify:
+      name: rosetta-verify
+      description: >
+        Compares bronze, silver, quarantine and gold row counts with the generator's truth file and
+        fails if anything is missing or unexplained. Run after loading all batches.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: verify_against_truth
+          notebook_task:
+            notebook_path: ../src/notebooks/verify_against_truth.py

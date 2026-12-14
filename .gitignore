@@ -1,0 +1,26 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Locally generated data (python -m rosetta.generator --out data/landing)
+data/
+
+# Databricks CLI bundle state
+.databricks/
+
+# Secrets and editor/OS files
+.env
+.databrickscfg
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

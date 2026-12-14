@@ -1,0 +1,12 @@
+resources:
+  jobs:
+    setup:
+      name: rosetta-setup
+      description: Creates the Rosetta catalog (if allowed), schemas and landing volume. Safe to re-run.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: create_objects
+          notebook_task:
+            notebook_path: ../src/notebooks/setup_objects.py

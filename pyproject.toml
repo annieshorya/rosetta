@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rosetta"
+version = "0.1.0"
+description = "A governed semantic layer on Databricks: messy synthetic telco sources, a Lakeflow medallion pipeline and LLM-assisted metadata."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []  # the generator uses the standard library only, so it runs anywhere unchanged
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["rosetta*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Databricks provides spark, dbutils and display; notebook cells import after other code.
+"src/notebooks/*" = ["F821", "E402", "I001"]

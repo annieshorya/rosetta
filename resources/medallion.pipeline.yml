@@ -1,0 +1,24 @@
+# Bronze -> silver -> gold in one serverless Lakeflow Declarative Pipeline.
+# Free Edition allows one active pipeline per type, so every layer lives here.
+resources:
+  pipelines:
+    medallion:
+      name: rosetta-medallion
+      catalog: ${var.catalog}
+      schema: silver
+      serverless: true
+      channel: CURRENT
+      configuration:
+        # Read in the SQL as ${landing_path}
+        landing_path: /Volumes/${var.catalog}/landing/raw_files
+      libraries:
+        - file:
+            path: ../src/pipelines/bronze.sql
+        - file:
+            path: ../src/pipelines/silver_conformed.sql
+        - file:
+            path: ../src/pipelines/silver.sql
+        - file:
+            path: ../src/pipelines/quarantine.sql
+        - file:
+            path: ../src/pipelines/gold.sql

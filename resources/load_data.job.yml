@@ -1,0 +1,27 @@
+resources:
+  jobs:
+    load_data:
+      name: rosetta-load-data
+      description: >
+        Writes the seeded CRM, billing and usage files to the landing volume, then refreshes the
+        medallion pipeline. Set batch to 1, then 2, then 3 to watch Auto Loader pick up new files.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: seed
+          default: ${var.seed}
+        - name: batch
+          default: all
+        - name: size
+          default: full
+        - name: reset
+          default: "false"
+      tasks:
+        - task_key: generate
+          notebook_task:
+            notebook_path: ../src/notebooks/generate_data.py
+        - task_key: refresh_pipeline
+          depends_on:
+            - task_key: generate
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}

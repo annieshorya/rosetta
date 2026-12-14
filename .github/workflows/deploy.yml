@@ -1,0 +1,34 @@
+name: deploy
+
+# Deploys the bundle (jobs and pipeline definitions) to the dev target when main changes.
+# It does not run the jobs. Does nothing until the DATABRICKS_* secrets are set.
+on:
+  push:
+    branches: [main]
+    paths:
+      - databricks.yml
+      - resources/**
+      - src/**
+  workflow_dispatch:
+
+concurrency: deploy-dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip when secrets are missing
+        if: env.DATABRICKS_TOKEN == ''
+        run: echo "::notice::DATABRICKS_HOST and DATABRICKS_TOKEN are not set, so nothing was deployed."
+
+      - uses: databricks/setup-cli@main
+        if: env.DATABRICKS_TOKEN != ''
+
+      - name: Deploy the bundle
+        if: env.DATABRICKS_TOKEN != ''
+        run: databricks bundle deploy -t dev

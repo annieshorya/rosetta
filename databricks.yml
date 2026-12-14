@@ -1,0 +1,31 @@
+# Databricks Asset Bundle for Rosetta.
+#
+#   databricks bundle validate          # check the configuration
+#   databricks bundle deploy            # create or update the jobs and the pipeline
+#   databricks bundle run setup         # create schemas and the landing volume (once)
+#   databricks bundle run load_data     # generate the sources, then refresh the pipeline
+#   databricks bundle run verify        # compare the tables with the generator's truth file
+#
+# The workspace comes from your Databricks CLI login (`databricks auth login`) locally,
+# and from the DATABRICKS_HOST / DATABRICKS_TOKEN secrets in GitHub Actions.
+
+bundle:
+  name: rosetta
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds every Rosetta schema.
+    default: rosetta
+  seed:
+    description: Random seed for the synthetic data generator. Same seed, same files.
+    default: "42"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    # workspace:
+    #   host: https://<your-workspace>.cloud.databricks.com   # optional: pin the workspace

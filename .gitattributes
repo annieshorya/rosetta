@@ -1,0 +1,4 @@
+# Keep LF line endings in the repo on every OS (SQL, YAML and Python are read by Linux tools).
+* text=auto eol=lf
+*.png binary
+*.pdf binary
