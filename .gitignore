@@ -12,6 +12,9 @@ dist/
 # Locally generated data (python -m rosetta.generator --out data/landing)
 data/
 
+# Local PR descriptions from `python -m rosetta.semantic export --no-pr`
+semantic/proposals/*.pr.md
+
 # Databricks CLI bundle state
 .databricks/
 

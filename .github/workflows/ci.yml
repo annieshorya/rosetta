@@ -28,6 +28,9 @@ jobs:
       - name: Unit tests
         run: pytest
 
+      - name: Validate the semantic model and mappings
+        run: python -m rosetta.semantic validate
+
       - uses: databricks/setup-cli@main
         if: env.DATABRICKS_TOKEN != ''
 

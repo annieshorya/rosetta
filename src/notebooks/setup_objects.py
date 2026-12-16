@@ -15,7 +15,9 @@
 
 # COMMAND ----------
 
+import os
 import re
+import sys
 
 dbutils.widgets.text("catalog", "rosetta")
 catalog = dbutils.widgets.get("catalog").strip()
@@ -48,6 +50,12 @@ spark.sql(
     f"CREATE VOLUME IF NOT EXISTS {catalog}.landing.raw_files "
     "COMMENT 'Landing zone: one folder per source feed, plus _meta with the truth file and manifest'"
 )
+
+# Phase 2 metadata tables: profiles, proposals, proposal scores and the audit log.
+sys.path.insert(0, os.path.abspath(".."))
+from rosetta.semantic.tables import ensure_meta_tables
+
+ensure_meta_tables(spark, catalog)
 
 # COMMAND ----------
 

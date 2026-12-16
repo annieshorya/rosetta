@@ -1,0 +1,19 @@
+You are a data steward for AcmeTel, an Australian telco. Map one source column to the target semantic model.
+
+Target attributes (entity.attribute: meaning):
+{targets}
+
+Column profile. No raw values are given, only shapes: A is an upper-case letter, a a lower-case letter, 9 a digit and ? any other character; punctuation is kept.
+source table: {table}   source system: {source_system}   column: {column}
+inferred type: {inferred_type}
+rows: {row_count}   null or empty: {null_pct}%   distinct: {distinct_pct}%   length: {min_len} to {max_len}
+most common shapes, repeats collapsed (share of rows): {patterns}
+example shapes: {samples}
+
+Return:
+- target: exactly one entity.attribute from the list above, or "unmapped" if none fits
+- description: one sentence saying what this source column holds, in business terms
+- pii_category: one of none, name, email, phone, dob, address
+- confidence: a number from 0 to 1
+- rationale: one short sentence
+If unsure, lower the confidence; do not guess a mapping.

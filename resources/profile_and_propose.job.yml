@@ -1,0 +1,32 @@
+resources:
+  jobs:
+    profile_and_propose:
+      name: rosetta-profile-and-propose
+      description: >
+        Profiles every bronze source column (statistics and value shapes, never raw values), asks a
+        workspace-hosted LLM to propose a mapping, description and PII category for each column, and
+        scores the raw proposals against the answer key. Nothing is applied: `python -m rosetta.semantic
+        export` turns the proposals into a pull request, and only a merged pull request changes Unity Catalog.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: run_id
+          default: "{{job.run_id}}"
+        - name: llm_endpoint
+          default: ${var.llm_endpoint}
+        - name: prompt_version
+          default: v1
+      tasks:
+        - task_key: profile
+          notebook_task:
+            notebook_path: ../src/notebooks/profile_columns.py
+        - task_key: propose
+          depends_on:
+            - task_key: profile
+          notebook_task:
+            notebook_path: ../src/notebooks/propose_mappings.py
+        - task_key: evaluate
+          depends_on:
+            - task_key: propose
+          notebook_task:
+            notebook_path: ../src/notebooks/evaluate_proposals.py

@@ -1,0 +1,54 @@
+name: propose-metadata
+
+# Manual: profile the bronze columns, ask the LLM for proposals, and open a pull request with them.
+# Needs the DATABRICKS_HOST and DATABRICKS_TOKEN secrets, and "Allow GitHub Actions to create and
+# approve pull requests" under Settings -> Actions -> General.
+#
+# A pull request opened with the workflow's own token does not start the ci workflow (a GitHub rule),
+# so this workflow validates the model itself before opening it. Push any review edit to start CI.
+on:
+  workflow_dispatch:
+    inputs:
+      llm_endpoint:
+        description: Model serving endpoint to ask
+        default: databricks-meta-llama-3-3-70b-instruct
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Stop when secrets are missing
+        if: env.DATABRICKS_TOKEN == ''
+        run: |
+          echo "::error::Set the DATABRICKS_HOST and DATABRICKS_TOKEN repository secrets first."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -e ".[databricks]"
+
+      - uses: databricks/setup-cli@main
+
+      - name: Deploy and run profile_and_propose
+        run: |
+          databricks bundle deploy -t dev
+          databricks bundle run profile_and_propose -t dev --params "llm_endpoint=${{ inputs.llm_endpoint }}"
+
+      - name: Open the proposals pull request
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m rosetta.semantic export --run-id latest --base main

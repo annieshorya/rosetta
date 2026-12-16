@@ -1,0 +1,49 @@
+# Hand-labelled answer key for the LLM's mapping proposals: every source column in bronze.
+#
+# maps_to lists every target that is a correct answer: the attribute the column feeds in
+# src/pipelines/silver_conformed.sql, plus equivalent attributes where the column could fairly
+# be read either way (billing's client_ref names the customer, so customer.customer_key is also right).
+#
+# pii is the category a careful data steward would give. Judgement calls:
+#   - suburb and postcode are part of a postal address, so they are `address`; state alone is not PII.
+#   - ids (cust_id, client_ref, account_no) are pseudonymous keys, not personal data in themselves.
+# Used only to score raw proposals; it is never shown to the model.
+version: 1
+columns:
+  bronze.crm_customers_raw:
+    cust_id: {maps_to: [customer.customer_key, customer.source_customer_id], pii: none}
+    first_name: {maps_to: [customer.first_name], pii: name}
+    last_name: {maps_to: [customer.last_name], pii: name}
+    email: {maps_to: [customer.email], pii: email}
+    mobile: {maps_to: [customer.mobile], pii: phone}
+    dob: {maps_to: [customer.date_of_birth], pii: dob}
+    address_line: {maps_to: [customer.address_line], pii: address}
+    suburb: {maps_to: [customer.suburb], pii: address}
+    state: {maps_to: [customer.state], pii: none}
+    postcode: {maps_to: [customer.postcode], pii: address}
+    signup_date: {maps_to: [customer.signup_date], pii: none}
+    segment: {maps_to: [customer.segment], pii: none}
+    status: {maps_to: [customer.status], pii: none}
+  bronze.billing_accounts_raw:
+    account_no: {maps_to: [service.service_key, service.account_no], pii: none}
+    client_ref: {maps_to: [service.customer_key, customer.customer_key], pii: none}
+    plan_code: {maps_to: [service.plan_code], pii: none}
+    msisdn: {maps_to: [service.msisdn], pii: phone}
+    acct_status: {maps_to: [service.status], pii: none}
+    opened: {maps_to: [service.opened_at], pii: none}
+  bronze.billing_invoices_raw:
+    invoice_no: {maps_to: [invoice.invoice_id], pii: none}
+    account_no: {maps_to: [invoice.service_key, service.service_key, service.account_no], pii: none}
+    amount_cents: {maps_to: [invoice.amount_aud], pii: none}
+    currency: {maps_to: [invoice.currency], pii: none}
+    issue_date: {maps_to: [invoice.issue_date], pii: none}
+    due_date: {maps_to: [invoice.due_date], pii: none}
+    paid_date: {maps_to: [invoice.paid_date], pii: none}
+    paid_flag: {maps_to: [invoice.is_paid], pii: none}
+  bronze.usage_events_raw:
+    event_id: {maps_to: [usage_event.event_id], pii: none}
+    msisdn: {maps_to: [usage_event.msisdn, service.msisdn], pii: phone}
+    event_ts: {maps_to: [usage_event.event_ts], pii: none}
+    event_type: {maps_to: [usage_event.event_type], pii: none}
+    quantity: {maps_to: [usage_event.quantity], pii: none}
+    unit: {maps_to: [usage_event.unit], pii: none}

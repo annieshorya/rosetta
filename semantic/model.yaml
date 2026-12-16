@@ -1,0 +1,232 @@
+# Rosetta semantic model: the business, defined once.
+#
+# Written and owned by people. It lists the entities and attributes that source columns can map to,
+# with the meaning of each, and the description of every other silver and gold column.
+#
+# PII is not set here for attributes that a source column feeds: it comes from the approved
+# proposal for that column in mappings.yaml, so a personal-data decision is made once, at the source,
+# and flows through to silver and gold. `pii` is set here only for columns no source feeds directly
+# (keys and derived values). Validation fails if the two ever disagree.
+#
+# PII categories: none, name, email, phone, dob, address, and multiple (a value that combines several).
+version: 1
+
+entities:
+  customer:
+    table: silver.customer
+    description: A person or small business holding at least one AcmeTel service.
+    attributes:
+      customer_key:
+        description: Rosetta customer id, the number at the end of the CRM id (CUST-000123 is 123). Billing refers to customers by the same number.
+        pii: none
+      source_customer_id:
+        description: The customer id exactly as written in the CRM, for example CUST-000123.
+        pii: none
+      first_name: Customer's first name.
+      last_name: Customer's last name.
+      email: Customer's contact email address, trimmed and lower-cased.
+      mobile: Customer's contact mobile number in E.164 format (+61 followed by nine digits).
+      date_of_birth: Customer's date of birth.
+      address_line: Street number and street name of the customer's address.
+      suburb: Suburb of the customer's address.
+      state: Australian state or territory of the customer's address, for example NSW.
+      postcode: Four-digit postcode of the customer's address.
+      signup_date: Date the customer first signed up with AcmeTel.
+      segment: "Customer segment: consumer or small_business."
+      status: "Customer status: active or inactive."
+
+  service:
+    table: silver.service
+    description: One mobile or broadband service. A customer can hold several.
+    attributes:
+      service_key:
+        description: Rosetta service id, the billing account number as a number. There is one billing account per service.
+        pii: none
+      account_no:
+        description: The billing account number as delivered by billing.
+        pii: none
+      customer_key:
+        description: The customer who holds the service (see customer.customer_key).
+        pii: none
+      plan_code: Plan code in upper case, for example MOB-45 or NBN-100.
+      service_type:
+        description: mobile or broadband, derived from the plan code.
+        pii: none
+      msisdn: Mobile number of the service in E.164 format. Empty for broadband services.
+      status: "Service status: active, suspended or closed."
+      opened_at: When the service was opened.
+
+  invoice:
+    table: silver.invoice
+    description: A monthly bill for one service.
+    attributes:
+      invoice_id: Invoice number, for example INV-2026-000123.
+      service_key:
+        description: The service the invoice is for (see service.service_key).
+        pii: none
+      customer_key:
+        description: The customer billed, found through the service.
+        pii: none
+      amount_aud: Invoice amount in Australian dollars. The source sends whole cents.
+      currency: Currency code of the invoice. Expected to be AUD.
+      issue_date: Date the invoice was issued.
+      due_date: Date payment was due.
+      paid_date: Date the invoice was paid. Empty if it is unpaid.
+      is_paid: Whether the invoice has been paid.
+
+  usage_event:
+    table: silver.usage_event
+    description: One data session, voice call or SMS on a mobile service.
+    attributes:
+      event_id: Unique id of the usage event.
+      msisdn: Mobile number that generated the event, in E.164 format.
+      service_key:
+        description: The service that generated the event, found by its mobile number.
+        pii: none
+      customer_key:
+        description: The customer who holds that service.
+        pii: none
+      event_ts: When the event happened, in UTC.
+      event_type: "Type of usage: DATA, VOICE or SMS."
+      quantity: "Amount used: megabytes for data, seconds for voice, 1 for each SMS."
+      unit: "Unit of quantity after normalisation: MB, sec or count."
+
+# The raw tables proposals are made for. Their columns are mapped in mappings.yaml.
+sources:
+  bronze.crm_customers_raw:
+    source_system: crm
+    entity: customer
+  bronze.billing_accounts_raw:
+    source_system: billing
+    entity: service
+  bronze.billing_invoices_raw:
+    source_system: billing
+    entity: invoice
+  bronze.usage_events_raw:
+    source_system: usage
+    entity: usage_event
+
+# Other silver and gold tables. `columns_from` links same-named columns to entity attributes,
+# which then share the attribute's description and PII. Other columns are described here.
+datasets:
+  silver.customer_conformed:
+    entity: customer
+    columns_from: [customer]
+    columns:
+      dedupe_key:
+        description: Email and date of birth joined with '|', used to find duplicate customer records.
+        pii: multiple
+      dedupe_rank:
+        description: 1 for the record kept for each person; higher numbers are duplicates sent to quarantine.
+        pii: none
+      survivor_customer_key:
+        description: customer_key of the record kept for this person.
+        pii: none
+  silver.customer_key_check:
+    entity: customer
+    columns_from: [customer]
+    columns:
+      key_count:
+        description: Rows with this customer_key in silver.customer. The pipeline fails if it is ever above 1.
+        pii: none
+  silver.invoice_conformed:
+    entity: invoice
+    columns_from: [invoice]
+  silver.usage_event_conformed:
+    entity: usage_event
+    columns_from: [usage_event]
+  silver.quarantine:
+    columns:
+      entity:
+        description: "Entity the rejected row belongs to: customer, invoice or usage_event."
+        pii: none
+      record_id:
+        description: Id of the rejected row, or (missing id).
+        pii: none
+      failed_rules:
+        description: Comma-separated names of the rules the row broke, or duplicate.
+        pii: none
+      record:
+        description: The rejected row as JSON. Can hold names, emails, phone numbers and dates of birth.
+        pii: multiple
+
+  gold.customer_360:
+    entity: customer
+    columns_from: [customer]
+    columns:
+      tenure_months:
+        description: Whole months from signup_date to as_of_date.
+        pii: none
+      service_count:
+        description: Number of services the customer holds, in any status.
+        pii: none
+      active_service_count:
+        description: Number of the customer's services that are active.
+        pii: none
+      plan_codes:
+        description: Sorted list of the plan codes on the customer's services.
+        pii: none
+      billed_6m_aud:
+        description: Total invoiced in AUD over the 6 months up to as_of_date.
+        pii: none
+      avg_monthly_spend_aud:
+        description: billed_6m_aud divided by 6.
+        pii: none
+      late_payments_6m:
+        description: Invoices in the last 6 months paid after the due date, or still unpaid past it.
+        pii: none
+      data_mb_30d:
+        description: Mobile data used in the 30 days up to as_of_date, in MB.
+        pii: none
+      data_mb_prev_30d:
+        description: Mobile data used in the 30 days before that, in MB. Compare with data_mb_30d to spot a drop in usage.
+        pii: none
+      as_of_date:
+        description: Date of the latest usage event in the data. All windows are measured back from it.
+        pii: none
+  gold.monthly_revenue:
+    columns_from: [customer, service]
+    columns:
+      revenue_month:
+        description: First day of the month the invoices were issued in.
+        pii: none
+      invoice_count:
+        description: Number of invoices issued in the month for this segment and plan.
+        pii: none
+      customer_count:
+        description: Number of distinct customers invoiced.
+        pii: none
+      revenue_aud:
+        description: Total invoiced in AUD.
+        pii: none
+  gold.usage_daily:
+    entity: usage_event
+    columns_from: [usage_event]
+    columns:
+      usage_date:
+        description: Day the usage happened (UTC).
+        pii: none
+      data_mb:
+        description: Mobile data used that day, in MB.
+        pii: none
+      voice_minutes:
+        description: Voice call time that day, in minutes.
+        pii: none
+      sms_count:
+        description: SMS messages sent that day.
+        pii: none
+      event_count:
+        description: Usage events of any type that day.
+        pii: none
+
+# Columns added to many tables by the pipeline itself.
+technical_columns:
+  _source_file:
+    description: Path of the landed file the row came from.
+    pii: none
+  _ingested_at:
+    description: When the row was loaded into bronze.
+    pii: none
+  _rescued_data:
+    description: Source fields Auto Loader could not match to a column, as JSON. Normally empty, but could hold any source field.
+    pii: multiple

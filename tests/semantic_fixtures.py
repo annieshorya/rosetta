@@ -1,0 +1,96 @@
+"""Shared test data for the Phase 2 tests."""
+
+from pathlib import Path
+
+from rosetta.semantic.model import read_yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Columns of every user table in the deployed workspace (from information_schema, 15 Dec 2026).
+COLUMNS = {
+    "bronze.crm_customers_raw": [
+        "cust_id", "first_name", "last_name", "email", "mobile", "dob", "address_line", "suburb", "state",
+        "postcode", "signup_date", "segment", "status", "_rescued_data", "_source_file", "_ingested_at",
+    ],
+    "bronze.billing_accounts_raw": [
+        "account_no", "client_ref", "plan_code", "msisdn", "acct_status", "opened",
+        "_rescued_data", "_source_file", "_ingested_at",
+    ],
+    "bronze.billing_invoices_raw": [
+        "invoice_no", "account_no", "amount_cents", "currency", "issue_date", "due_date", "paid_date",
+        "paid_flag", "_rescued_data", "_source_file", "_ingested_at",
+    ],
+    "bronze.usage_events_raw": [
+        "event_id", "msisdn", "event_ts", "event_type", "quantity", "unit",
+        "_rescued_data", "_source_file", "_ingested_at",
+    ],
+    "silver.customer": [
+        "customer_key", "source_customer_id", "first_name", "last_name", "email", "mobile", "date_of_birth",
+        "address_line", "suburb", "state", "postcode", "signup_date", "segment", "status",
+        "_source_file", "_ingested_at",
+    ],
+    "silver.customer_conformed": [
+        "customer_key", "source_customer_id", "first_name", "last_name", "email", "mobile", "date_of_birth",
+        "address_line", "suburb", "state", "postcode", "signup_date", "segment", "status",
+        "_source_file", "_ingested_at", "dedupe_key", "dedupe_rank", "survivor_customer_key",
+    ],
+    "silver.customer_key_check": ["customer_key", "key_count"],
+    "silver.service": [
+        "service_key", "account_no", "customer_key", "plan_code", "service_type", "msisdn", "status",
+        "opened_at", "_source_file", "_ingested_at",
+    ],
+    "silver.invoice": [
+        "invoice_id", "service_key", "customer_key", "amount_aud", "currency", "issue_date", "due_date",
+        "paid_date", "is_paid", "_source_file", "_ingested_at",
+    ],
+    "silver.invoice_conformed": [
+        "invoice_id", "service_key", "customer_key", "amount_aud", "currency", "issue_date", "due_date",
+        "paid_date", "is_paid", "_source_file", "_ingested_at",
+    ],
+    "silver.usage_event": [
+        "event_id", "msisdn", "service_key", "customer_key", "event_ts", "event_type", "quantity", "unit",
+        "_source_file", "_ingested_at",
+    ],
+    "silver.usage_event_conformed": [
+        "event_id", "msisdn", "service_key", "customer_key", "event_ts", "event_type", "quantity", "unit",
+        "_source_file", "_ingested_at",
+    ],
+    "silver.quarantine": ["entity", "record_id", "failed_rules", "record", "_source_file", "_ingested_at"],
+    "gold.customer_360": [
+        "customer_key", "first_name", "last_name", "email", "mobile", "date_of_birth", "state", "segment",
+        "status", "signup_date", "tenure_months", "service_count", "active_service_count", "plan_codes",
+        "billed_6m_aud", "avg_monthly_spend_aud", "late_payments_6m", "data_mb_30d", "data_mb_prev_30d",
+        "as_of_date",
+    ],
+    "gold.monthly_revenue": ["revenue_month", "segment", "plan_code", "invoice_count", "customer_count", "revenue_aud"],
+    "gold.usage_daily": [
+        "service_key", "customer_key", "usage_date", "data_mb", "voice_minutes", "sms_count", "event_count",
+    ],
+}
+
+
+def model_doc() -> dict:
+    return read_yaml(ROOT / "semantic" / "model.yaml")
+
+
+def answer_key_doc() -> dict:
+    return read_yaml(ROOT / "eval" / "mapping_answer_key.yaml")
+
+
+def perfect_mappings(approved_in: str = "pr-7") -> dict:
+    """Mappings a flawless model would propose and a reviewer approve: the answer key's first choice."""
+    return {
+        "version": 1,
+        "mappings": {
+            table: {
+                column: {
+                    "maps_to": answer["maps_to"][0],
+                    "description": f"Source column {column}.",
+                    "pii": answer["pii"],
+                    "approved_in": approved_in,
+                }
+                for column, answer in columns.items()
+            }
+            for table, columns in answer_key_doc()["columns"].items()
+        },
+    }
