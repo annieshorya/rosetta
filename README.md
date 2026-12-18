@@ -93,7 +93,9 @@ flowchart LR
    [answer key](eval/mapping_answer_key.yaml) before anyone reviews them.
 4. **Approve.** `python -m rosetta.semantic export` writes the proposals to
    [semantic/mappings.yaml](semantic/mappings.yaml) and opens a pull request. Low-confidence answers are
-   listed first. CI validates the result.
+   listed first. CI's `validate` step fails while any mapping is invalid, and `apply_metadata` refuses
+   to run on an invalid model. For GitHub to block the merge as well, add a branch rule on `main` that
+   requires the `ci` check.
 5. **Apply.** After the merge, `apply_metadata` writes column comments and the tags `pii`,
    `pii_category`, `entity`, `source_system` and `approved_in` to Unity Catalog. It changes only what
    differs and logs each change in `meta.audit_log`. PII decided for a source column flows to every
@@ -226,8 +228,8 @@ What the model got wrong, and what caught it:
 * `state` was flagged as address PII. The answer key says a state alone identifies no one; the
   reviewer decides.
 * Twice the model returned a broken answer (`{"pii_category": "none', "}`, nothing else). The parser
-  reads the unambiguous word, lists the answer under "Needs attention", and CI refuses to merge
-  until a person writes the missing description.
+  reads the unambiguous word and lists the answer under "Needs attention". Until a person writes the
+  missing description, CI's `validate` step fails and `apply_metadata` refuses to run.
 * Run 1 left `amount_cents` unmapped because the target is in dollars. Run 2 mapped it correctly.
   The only difference was one attribute description in the target list, so small prompt changes
   move the answers. Keep every run's score.

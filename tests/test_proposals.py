@@ -1,12 +1,12 @@
 import json
 
-from rosetta.semantic import load, parse
+from rosetta.semantic import parse
 from rosetta.semantic.evaluate import load_answer_key, score
 from rosetta.semantic.model import read_yaml
 from rosetta.semantic.proposals import dump, merge, parse_response, pr_body, proposals_doc, set_pr_number
-from semantic_fixtures import ROOT, model_doc
+from semantic_fixtures import ROOT, model_doc, repo_model
 
-TARGETS = set(load(ROOT / "semantic").targets())
+TARGETS = set(repo_model().targets())
 
 
 def answer(**fields):

@@ -3,18 +3,18 @@ import copy
 import pytest
 
 from rosetta.generator.writer import CRM_COLUMNS
-from rosetta.semantic import ModelError, load, parse
-from semantic_fixtures import COLUMNS, ROOT, answer_key_doc, model_doc, perfect_mappings
+from rosetta.semantic import ModelError, parse
+from semantic_fixtures import COLUMNS, answer_key_doc, model_doc, perfect_mappings, repo_model
 
 
-def test_the_repository_model_is_valid():
-    model = load(ROOT / "semantic")
+def test_model_yaml_is_valid_on_its_own():
+    model = repo_model()
     assert set(model.entities) == {"customer", "service", "invoice", "usage_event"}
     assert set(model.sources) == {t for t in COLUMNS if t.startswith("bronze.")}
 
 
 def test_every_silver_and_gold_table_is_described():
-    model = load(ROOT / "semantic")
+    model = repo_model()
     described = {e.table for e in model.entities.values()} | set(model.datasets)
     assert described == {t for t in COLUMNS if not t.startswith("bronze.")}
 
@@ -32,7 +32,7 @@ def test_answer_key_covers_exactly_the_generated_source_columns(small):
 
 
 def test_answer_key_only_names_attributes_in_the_model():
-    targets = set(load(ROOT / "semantic").targets())
+    targets = set(repo_model().targets())
     for columns in answer_key_doc()["columns"].values():
         for answer in columns.values():
             assert set(answer["maps_to"]) <= targets

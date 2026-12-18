@@ -5,7 +5,8 @@ name: propose-metadata
 # approve pull requests" under Settings -> Actions -> General.
 #
 # A pull request opened with the workflow's own token does not start the ci workflow (a GitHub rule),
-# so this workflow validates the model itself before opening it. Push any review edit to start CI.
+# so the exporter validates the model itself and lists any problems at the top of the PR description.
+# Push any review edit to start CI.
 on:
   workflow_dispatch:
     inputs:
