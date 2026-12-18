@@ -3,6 +3,441 @@
 # Written by `python -m rosetta.semantic export`; reviewed and edited by people.
 # To correct a proposal, edit maps_to, description or pii. To reject a mapping, set maps_to: unmapped.
 # The `proposed` block keeps the model's original answer, so review changes can be counted.
-# Empty until the first proposal pull request is merged.
 version: 1
-mappings: {}
+mappings:
+  bronze.billing_accounts_raw:
+    account_no:
+      maps_to: service.account_no
+      description: The billing account number.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: service.account_no
+        pii: none
+        confidence: 0.9
+        rationale: The column name and data type match the expected format for a billing account number.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    acct_status:
+      maps_to: service.status
+      description: The billing account status.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: service.status
+        pii: none
+        confidence: 0.8
+        rationale: The column name and shape suggest a status code.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    client_ref:
+      maps_to: customer.source_customer_id
+      description: The client reference number in the billing system.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.source_customer_id
+        pii: none
+        confidence: 0.8
+        rationale: The column name and common shapes suggest a reference number.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    msisdn:
+      maps_to: service.msisdn
+      description: The mobile number associated with a billing account in E.164 format.
+      pii: phone
+      approved_in: pr-2
+      proposed:
+        maps_to: service.msisdn
+        pii: phone
+        confidence: 0.9
+        rationale: The column name 'msisdn' and the E.164 format of the values suggest a mobile number.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    opened:
+      maps_to: service.opened_at
+      description: The date when a billing account was opened.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: service.opened_at
+        pii: none
+        confidence: 0.8
+        rationale: The column name 'opened' and the date or timestamp type suggest a date of opening.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    plan_code:
+      maps_to: service.plan_code
+      description: The plan code of a billing account, which determines the type of service and its features.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: service.plan_code
+        pii: none
+        confidence: 0.8
+        rationale: The column name and common shapes suggest a plan code.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+  bronze.billing_invoices_raw:
+    account_no:
+      maps_to: service.account_no
+      description: The billing account number of a customer's invoice.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: service.account_no
+        pii: none
+        confidence: 0.9
+        rationale: The column name and shape match the expected format of a billing account number.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    amount_cents:
+      maps_to: invoice.amount_aud
+      description: The amount of the invoice in cents.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.amount_aud
+        pii: none
+        confidence: 0.8
+        rationale: The column name and type suggest a monetary value, and the unit is cents.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    currency:
+      maps_to: invoice.currency
+      description: The currency code of the invoice, which is expected to be AUD.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.currency
+        pii: none
+        confidence: 1.0
+        rationale: The column is named 'currency' and has a fixed length of 3 characters, with the most common shapes
+          being 'AAA' or 'aaa', which matches the typical format of currency codes.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    due_date:
+      maps_to: invoice.due_date
+      description: The due date of a billing invoice.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.due_date
+        pii: none
+        confidence: 0.9
+        rationale: The column name and date type suggest a due date.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    invoice_no:
+      maps_to: invoice.invoice_id
+      description: The invoice number as provided by the billing system.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.invoice_id
+        pii: none
+        confidence: 0.8
+        rationale: The shape and format of the values match typical invoice number formats.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    issue_date:
+      maps_to: invoice.issue_date
+      description: The issue date of a billing invoice.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.issue_date
+        pii: none
+        confidence: 0.9
+        rationale: The column name and date type suggest this column holds invoice issue dates.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    paid_date:
+      maps_to: invoice.paid_date
+      description: (no description proposed)
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.paid_date
+        pii: none
+        confidence: null
+        rationale: ''
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    paid_flag:
+      maps_to: invoice.is_paid
+      description: The paid status of an invoice, represented as a boolean flag.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: invoice.is_paid
+        pii: none
+        confidence: 0.8
+        rationale: The column name 'paid_flag' and boolean type suggest a payment status indicator.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+  bronze.crm_customers_raw:
+    address_line:
+      maps_to: customer.address_line
+      description: The street number and street name of the customer's address.
+      pii: address
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.address_line
+        pii: address
+        confidence: 0.9
+        rationale: The column shape matches typical Australian address formats.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    cust_id:
+      maps_to: customer.source_customer_id
+      description: This source column holds the customer id as written in the CRM.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.source_customer_id
+        pii: none
+        confidence: 0.9
+        rationale: The column name and shape match the expected format of a CRM customer id.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    dob:
+      maps_to: customer.date_of_birth
+      description: The date of birth of the customer.
+      pii: dob
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.date_of_birth
+        pii: dob
+        confidence: 1.0
+        rationale: The column is named 'dob' and has a date type.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    email:
+      maps_to: customer.email
+      description: The email address of the customer.
+      pii: email
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.email
+        pii: email
+        confidence: 1.0
+        rationale: The column contains typical email address formats.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    first_name:
+      maps_to: customer.first_name
+      description: The first name of a customer.
+      pii: name
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.first_name
+        pii: name
+        confidence: 1.0
+        rationale: The column name and shape match typical first name formats.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    last_name:
+      maps_to: customer.last_name
+      description: The customer's last name as recorded in the CRM system.
+      pii: name
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.last_name
+        pii: name
+        confidence: 1.0
+        rationale: The column name and common shapes match typical last name formats.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    mobile:
+      maps_to: customer.mobile
+      description: The customer's mobile phone number.
+      pii: phone
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.mobile
+        pii: phone
+        confidence: 0.9
+        rationale: The column name and common shapes match the expected format of a mobile number.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    postcode:
+      maps_to: customer.postcode
+      description: The customer's four-digit postcode.
+      pii: address
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.postcode
+        pii: address
+        confidence: 1.0
+        rationale: The column is named postcode and contains only four-digit numbers.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    segment:
+      maps_to: customer.segment
+      description: The customer segment, either consumer or small business, as recorded in the CRM system.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.segment
+        pii: none
+        confidence: 0.8
+        rationale: The column values are mostly short and in upper case, matching the expected format of customer
+          segments.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    signup_date:
+      maps_to: customer.signup_date
+      description: The date when the customer first signed up with AcmeTel.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.signup_date
+        pii: none
+        confidence: 0.8
+        rationale: The column name and date type suggest a signup date.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    state:
+      maps_to: customer.state
+      description: The state or territory of the customer's address in Australia.
+      pii: address
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.state
+        pii: address
+        confidence: 0.9
+        rationale: The column is named 'state' and has a length of 2 to 3 characters, which matches the typical
+          length of Australian state abbreviations.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    status:
+      maps_to: customer.status
+      description: The status of a customer in the CRM system.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.status
+        pii: none
+        confidence: 0.8
+        rationale: The column contains short strings that are likely to represent status codes.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    suburb:
+      maps_to: customer.suburb
+      description: The suburb of the customer's address.
+      pii: address
+      approved_in: pr-2
+      proposed:
+        maps_to: customer.suburb
+        pii: address
+        confidence: 0.9
+        rationale: The column contains typical Australian suburb names.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+  bronze.usage_events_raw:
+    event_id:
+      maps_to: usage_event.event_id
+      description: This source column holds a unique identifier for a usage event.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: usage_event.event_id
+        pii: none
+        confidence: 0.8
+        rationale: The column name 'event_id' and its unique value for each row suggest it is an identifier.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    event_ts:
+      maps_to: usage_event.event_ts
+      description: The timestamp when a usage event occurred.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: usage_event.event_ts
+        pii: none
+        confidence: 0.8
+        rationale: The column name and inferred type suggest a timestamp.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    event_type:
+      maps_to: usage_event.event_type
+      description: The type of usage event, such as DATA, VOICE, or SMS.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: usage_event.event_type
+        pii: none
+        confidence: 0.8
+        rationale: The column name and common shapes suggest a usage event type.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    msisdn:
+      maps_to: usage_event.msisdn
+      description: The column msisdn holds mobile phone numbers in E.164 format.
+      pii: phone
+      approved_in: pr-2
+      proposed:
+        maps_to: usage_event.msisdn
+        pii: phone
+        confidence: 0.9
+        rationale: The column name and format match the expected format for mobile numbers.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    quantity:
+      maps_to: usage_event.quantity
+      description: The quantity of usage events, such as megabytes for data, seconds for voice, or 1 for each SMS.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: usage_event.quantity
+        pii: none
+        confidence: 0.8
+        rationale: The column is named quantity and has integer values.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
+    unit:
+      maps_to: usage_event.unit
+      description: The unit of measurement for usage events, such as MB, sec, or count.
+      pii: none
+      approved_in: pr-2
+      proposed:
+        maps_to: usage_event.unit
+        pii: none
+        confidence: 0.8
+        rationale: The column contains short strings that appear to be units of measurement.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '648112534356141'
