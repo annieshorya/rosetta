@@ -6,6 +6,11 @@
 #   databricks bundle run load_data     # generate the sources, then refresh the pipeline
 #   databricks bundle run verify        # compare the tables with the generator's truth file
 #
+# Phase 2 (LLM-proposed metadata, approved in pull requests):
+#   databricks bundle run profile_and_propose   # profile columns, ask the LLM, score the answers
+#   python -m rosetta.semantic export           # turn the proposals into a pull request
+#   databricks bundle run apply_metadata        # after merging: write comments and tags to Unity Catalog
+#
 # The workspace comes from your Databricks CLI login (`databricks auth login`) locally,
 # and from the DATABRICKS_HOST / DATABRICKS_TOKEN secrets in GitHub Actions.
 
@@ -22,6 +27,11 @@ variables:
   seed:
     description: Random seed for the synthetic data generator. Same seed, same files.
     default: "42"
+  llm_endpoint:
+    description: >
+      Workspace-hosted model that proposes mappings and PII categories (see Serving in the workspace).
+      Llama 3.3 70B fills every field of the structured answer reliably.
+    default: databricks-meta-llama-3-3-70b-instruct
 
 targets:
   dev:

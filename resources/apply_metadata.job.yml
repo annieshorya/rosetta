@@ -1,0 +1,24 @@
+resources:
+  jobs:
+    apply_metadata:
+      name: rosetta-apply-metadata
+      description: >
+        Applies the approved semantic model (semantic/model.yaml and semantic/mappings.yaml) to Unity
+        Catalog as column comments and tags (pii, pii_category, entity, source_system, approved_in).
+        Changes only what differs and logs every change in meta.audit_log. Run by the deploy workflow
+        after a merge to main; set dry_run to true to see the SQL without running it.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: pr
+          default: ""
+        - name: git_sha
+          default: ""
+        - name: actor
+          default: ""
+        - name: dry_run
+          default: "false"
+      tasks:
+        - task_key: apply
+          notebook_task:
+            notebook_path: ../src/notebooks/apply_metadata.py

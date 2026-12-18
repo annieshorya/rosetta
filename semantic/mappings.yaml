@@ -1,0 +1,8 @@
+# Source column mappings, proposed by an LLM and approved in pull requests.
+#
+# Written by `python -m rosetta.semantic export`; reviewed and edited by people.
+# To correct a proposal, edit maps_to, description or pii. To reject a mapping, set maps_to: unmapped.
+# The `proposed` block keeps the model's original answer, so review changes can be counted.
+# Empty until the first proposal pull request is merged.
+version: 1
+mappings: {}
