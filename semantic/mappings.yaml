@@ -10,7 +10,7 @@ mappings:
       maps_to: service.account_no
       description: The billing account number.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: service.account_no
         pii: none
@@ -23,7 +23,7 @@ mappings:
       maps_to: service.status
       description: The billing account status.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: service.status
         pii: none
@@ -36,7 +36,7 @@ mappings:
       maps_to: customer.source_customer_id
       description: The client reference number in the billing system.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.source_customer_id
         pii: none
@@ -49,7 +49,7 @@ mappings:
       maps_to: service.msisdn
       description: The mobile number associated with a billing account in E.164 format.
       pii: phone
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: service.msisdn
         pii: phone
@@ -62,7 +62,7 @@ mappings:
       maps_to: service.opened_at
       description: The date when a billing account was opened.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: service.opened_at
         pii: none
@@ -75,7 +75,7 @@ mappings:
       maps_to: service.plan_code
       description: The plan code of a billing account, which determines the type of service and its features.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: service.plan_code
         pii: none
@@ -89,7 +89,7 @@ mappings:
       maps_to: service.account_no
       description: The billing account number of a customer's invoice.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: service.account_no
         pii: none
@@ -102,7 +102,7 @@ mappings:
       maps_to: invoice.amount_aud
       description: The amount of the invoice in cents.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.amount_aud
         pii: none
@@ -115,7 +115,7 @@ mappings:
       maps_to: invoice.currency
       description: The currency code of the invoice, which is expected to be AUD.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.currency
         pii: none
@@ -129,7 +129,7 @@ mappings:
       maps_to: invoice.due_date
       description: The due date of a billing invoice.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.due_date
         pii: none
@@ -142,7 +142,7 @@ mappings:
       maps_to: invoice.invoice_id
       description: The invoice number as provided by the billing system.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.invoice_id
         pii: none
@@ -155,7 +155,7 @@ mappings:
       maps_to: invoice.issue_date
       description: The issue date of a billing invoice.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.issue_date
         pii: none
@@ -168,7 +168,7 @@ mappings:
       maps_to: invoice.paid_date
       description: (no description proposed)
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.paid_date
         pii: none
@@ -181,7 +181,7 @@ mappings:
       maps_to: invoice.is_paid
       description: The paid status of an invoice, represented as a boolean flag.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: invoice.is_paid
         pii: none
@@ -195,7 +195,7 @@ mappings:
       maps_to: customer.address_line
       description: The street number and street name of the customer's address.
       pii: address
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.address_line
         pii: address
@@ -208,7 +208,7 @@ mappings:
       maps_to: customer.source_customer_id
       description: This source column holds the customer id as written in the CRM.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.source_customer_id
         pii: none
@@ -221,7 +221,7 @@ mappings:
       maps_to: customer.date_of_birth
       description: The date of birth of the customer.
       pii: dob
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.date_of_birth
         pii: dob
@@ -234,7 +234,7 @@ mappings:
       maps_to: customer.email
       description: The email address of the customer.
       pii: email
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.email
         pii: email
@@ -247,7 +247,7 @@ mappings:
       maps_to: customer.first_name
       description: The first name of a customer.
       pii: name
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.first_name
         pii: name
@@ -260,7 +260,7 @@ mappings:
       maps_to: customer.last_name
       description: The customer's last name as recorded in the CRM system.
       pii: name
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.last_name
         pii: name
@@ -273,7 +273,7 @@ mappings:
       maps_to: customer.mobile
       description: The customer's mobile phone number.
       pii: phone
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.mobile
         pii: phone
@@ -286,7 +286,7 @@ mappings:
       maps_to: customer.postcode
       description: The customer's four-digit postcode.
       pii: address
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.postcode
         pii: address
@@ -299,7 +299,7 @@ mappings:
       maps_to: customer.segment
       description: The customer segment, either consumer or small business, as recorded in the CRM system.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.segment
         pii: none
@@ -313,7 +313,7 @@ mappings:
       maps_to: customer.signup_date
       description: The date when the customer first signed up with AcmeTel.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.signup_date
         pii: none
@@ -326,7 +326,7 @@ mappings:
       maps_to: customer.state
       description: The state or territory of the customer's address in Australia.
       pii: address
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.state
         pii: address
@@ -340,7 +340,7 @@ mappings:
       maps_to: customer.status
       description: The status of a customer in the CRM system.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.status
         pii: none
@@ -353,7 +353,7 @@ mappings:
       maps_to: customer.suburb
       description: The suburb of the customer's address.
       pii: address
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: customer.suburb
         pii: address
@@ -367,7 +367,7 @@ mappings:
       maps_to: usage_event.event_id
       description: This source column holds a unique identifier for a usage event.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: usage_event.event_id
         pii: none
@@ -380,7 +380,7 @@ mappings:
       maps_to: usage_event.event_ts
       description: The timestamp when a usage event occurred.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: usage_event.event_ts
         pii: none
@@ -393,7 +393,7 @@ mappings:
       maps_to: usage_event.event_type
       description: The type of usage event, such as DATA, VOICE, or SMS.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: usage_event.event_type
         pii: none
@@ -406,7 +406,7 @@ mappings:
       maps_to: usage_event.msisdn
       description: The column msisdn holds mobile phone numbers in E.164 format.
       pii: phone
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: usage_event.msisdn
         pii: phone
@@ -419,7 +419,7 @@ mappings:
       maps_to: usage_event.quantity
       description: The quantity of usage events, such as megabytes for data, seconds for voice, or 1 for each SMS.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: usage_event.quantity
         pii: none
@@ -432,7 +432,7 @@ mappings:
       maps_to: usage_event.unit
       description: The unit of measurement for usage events, such as MB, sec, or count.
       pii: none
-      approved_in: pending
+      approved_in: pr-2
       proposed:
         maps_to: usage_event.unit
         pii: none
