@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from rosetta.semantic.model import read_yaml
+from rosetta.semantic.model import SemanticModel, parse, read_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -71,6 +71,15 @@ COLUMNS = {
 
 def model_doc() -> dict:
     return read_yaml(ROOT / "semantic" / "model.yaml")
+
+
+def repo_model() -> SemanticModel:
+    """The repository's model.yaml without mappings.yaml.
+
+    mappings.yaml is data under review: a proposals pull request may leave it invalid on purpose until a
+    person fixes it. `python -m rosetta.semantic validate` checks it in CI; unit tests must not depend on it.
+    """
+    return parse(model_doc(), None)
 
 
 def answer_key_doc() -> dict:
