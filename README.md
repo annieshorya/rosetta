@@ -93,9 +93,9 @@ flowchart LR
    [answer key](eval/mapping_answer_key.yaml) before anyone reviews them.
 4. **Approve.** `python -m rosetta.semantic export` writes the proposals to
    [semantic/mappings.yaml](semantic/mappings.yaml) and opens a pull request. Low-confidence answers are
-   listed first. CI's `validate` step fails while any mapping is invalid, and `apply_metadata` refuses
-   to run on an invalid model. For GitHub to block the merge as well, add a branch rule on `main` that
-   requires the `ci` check.
+   listed first. CI's `validate` step fails while any mapping is invalid. `main` requires that CI job
+   (the `test` check), so GitHub blocks the merge, and `apply_metadata` refuses to run on an invalid
+   model. In a fork, add the same branch protection rule.
 5. **Apply.** After the merge, `apply_metadata` writes column comments and the tags `pii`,
    `pii_category`, `entity`, `source_system` and `approved_in` to Unity Catalog. It changes only what
    differs and logs each change in `meta.audit_log`. PII decided for a source column flows to every

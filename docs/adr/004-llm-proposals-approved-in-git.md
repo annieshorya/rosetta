@@ -54,9 +54,10 @@ person has to be accountable for every personal-data classification.
   (laptop or GitHub Actions) and reads proposals through the SQL Statement API.
 * A pull request opened by GitHub Actions with its own token does not trigger the `ci` workflow, so
   the exporter validates the model itself and lists any problems at the top of the PR description.
-* A failing check does not stop a merge by itself: GitHub blocks it only when a branch rule requires
-  the `ci` check. The apply job is the backstop: it loads and validates the model before changing
-  anything, so an invalid mapping never reaches Unity Catalog.
+* `main` is protected and requires the `test` check (the job in the `ci` workflow), so GitHub blocks
+  the merge of an invalid mapping. An administrator can still override that. The apply job is the
+  backstop: it loads and validates the model before changing anything, so an invalid mapping never
+  reaches Unity Catalog.
 * `mappings.yaml` is data under review and may be invalid on purpose in an open proposals PR. Unit
   tests therefore load `model.yaml` alone; only the `validate` step checks the mappings.
 * The answer key is a set of judgement calls (for example, suburb and postcode count as address);
