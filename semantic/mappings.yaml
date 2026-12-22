@@ -33,7 +33,7 @@ mappings:
         prompt: v1
         run_id: '648112534356141'
     client_ref:
-      maps_to: customer.source_customer_id
+      maps_to: service.customer_key
       description: The client reference number in the billing system.
       pii: none
       approved_in: pr-2
@@ -166,7 +166,7 @@ mappings:
         run_id: '648112534356141'
     paid_date:
       maps_to: invoice.paid_date
-      description: (no description proposed)
+      description: Date the invoice was paid; empty if unpaid.
       pii: none
       approved_in: pr-2
       proposed:
@@ -325,7 +325,7 @@ mappings:
     state:
       maps_to: customer.state
       description: The state or territory of the customer's address in Australia.
-      pii: address
+      pii: none
       approved_in: pr-2
       proposed:
         maps_to: customer.state
