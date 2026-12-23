@@ -1,0 +1,242 @@
+# Raw LLM proposals, exactly as answered.
+run_id: '648112534356141'
+model: databricks-meta-llama-3-3-70b-instruct
+prompt: v1
+proposals:
+- table: bronze.billing_accounts_raw
+  column: account_no
+  target: service.account_no
+  description: The billing account number.
+  pii_category: none
+  confidence: 0.9
+  rationale: The column name and data type match the expected format for a billing account number.
+- table: bronze.billing_accounts_raw
+  column: acct_status
+  target: service.status
+  description: The billing account status.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and shape suggest a status code.
+- table: bronze.billing_accounts_raw
+  column: client_ref
+  target: customer.source_customer_id
+  description: The client reference number in the billing system.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and common shapes suggest a reference number.
+- table: bronze.billing_accounts_raw
+  column: msisdn
+  target: service.msisdn
+  description: The mobile number associated with a billing account in E.164 format.
+  pii_category: phone
+  confidence: 0.9
+  rationale: The column name 'msisdn' and the E.164 format of the values suggest a mobile number.
+- table: bronze.billing_accounts_raw
+  column: opened
+  target: service.opened_at
+  description: The date when a billing account was opened.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name 'opened' and the date or timestamp type suggest a date of opening.
+- table: bronze.billing_accounts_raw
+  column: plan_code
+  target: service.plan_code
+  description: The plan code of a billing account, which determines the type of service and its features.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and common shapes suggest a plan code.
+- table: bronze.billing_invoices_raw
+  column: account_no
+  target: service.account_no
+  description: The billing account number of a customer's invoice.
+  pii_category: none
+  confidence: 0.9
+  rationale: The column name and shape match the expected format of a billing account number.
+- table: bronze.billing_invoices_raw
+  column: amount_cents
+  target: invoice.amount_aud
+  description: The amount of the invoice in cents.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and type suggest a monetary value, and the unit is cents.
+- table: bronze.billing_invoices_raw
+  column: currency
+  target: invoice.currency
+  description: The currency code of the invoice, which is expected to be AUD.
+  pii_category: none
+  confidence: 1.0
+  rationale: The column is named 'currency' and has a fixed length of 3 characters, with the most common shapes
+    being 'AAA' or 'aaa', which matches the typical format of currency codes.
+- table: bronze.billing_invoices_raw
+  column: due_date
+  target: invoice.due_date
+  description: The due date of a billing invoice.
+  pii_category: none
+  confidence: 0.9
+  rationale: The column name and date type suggest a due date.
+- table: bronze.billing_invoices_raw
+  column: invoice_no
+  target: invoice.invoice_id
+  description: The invoice number as provided by the billing system.
+  pii_category: none
+  confidence: 0.8
+  rationale: The shape and format of the values match typical invoice number formats.
+- table: bronze.billing_invoices_raw
+  column: issue_date
+  target: invoice.issue_date
+  description: The issue date of a billing invoice.
+  pii_category: none
+  confidence: 0.9
+  rationale: The column name and date type suggest this column holds invoice issue dates.
+- table: bronze.billing_invoices_raw
+  column: paid_date
+  target: invoice.paid_date
+  description: ''
+  pii_category: none
+  confidence: null
+  rationale: ''
+  problems:
+  - pii_category "none', " was malformed and read as none
+  - description is missing
+  - confidence is missing
+- table: bronze.billing_invoices_raw
+  column: paid_flag
+  target: invoice.is_paid
+  description: The paid status of an invoice, represented as a boolean flag.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name 'paid_flag' and boolean type suggest a payment status indicator.
+- table: bronze.crm_customers_raw
+  column: address_line
+  target: customer.address_line
+  description: The street number and street name of the customer's address.
+  pii_category: address
+  confidence: 0.9
+  rationale: The column shape matches typical Australian address formats.
+- table: bronze.crm_customers_raw
+  column: cust_id
+  target: customer.source_customer_id
+  description: This source column holds the customer id as written in the CRM.
+  pii_category: none
+  confidence: 0.9
+  rationale: The column name and shape match the expected format of a CRM customer id.
+- table: bronze.crm_customers_raw
+  column: dob
+  target: customer.date_of_birth
+  description: The date of birth of the customer.
+  pii_category: dob
+  confidence: 1.0
+  rationale: The column is named 'dob' and has a date type.
+- table: bronze.crm_customers_raw
+  column: email
+  target: customer.email
+  description: The email address of the customer.
+  pii_category: email
+  confidence: 1.0
+  rationale: The column contains typical email address formats.
+- table: bronze.crm_customers_raw
+  column: first_name
+  target: customer.first_name
+  description: The first name of a customer.
+  pii_category: name
+  confidence: 1.0
+  rationale: The column name and shape match typical first name formats.
+- table: bronze.crm_customers_raw
+  column: last_name
+  target: customer.last_name
+  description: The customer's last name as recorded in the CRM system.
+  pii_category: name
+  confidence: 1.0
+  rationale: The column name and common shapes match typical last name formats.
+- table: bronze.crm_customers_raw
+  column: mobile
+  target: customer.mobile
+  description: The customer's mobile phone number.
+  pii_category: phone
+  confidence: 0.9
+  rationale: The column name and common shapes match the expected format of a mobile number.
+- table: bronze.crm_customers_raw
+  column: postcode
+  target: customer.postcode
+  description: The customer's four-digit postcode.
+  pii_category: address
+  confidence: 1.0
+  rationale: The column is named postcode and contains only four-digit numbers.
+- table: bronze.crm_customers_raw
+  column: segment
+  target: customer.segment
+  description: The customer segment, either consumer or small business, as recorded in the CRM system.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column values are mostly short and in upper case, matching the expected format of customer segments.
+- table: bronze.crm_customers_raw
+  column: signup_date
+  target: customer.signup_date
+  description: The date when the customer first signed up with AcmeTel.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and date type suggest a signup date.
+- table: bronze.crm_customers_raw
+  column: state
+  target: customer.state
+  description: The state or territory of the customer's address in Australia.
+  pii_category: address
+  confidence: 0.9
+  rationale: The column is named 'state' and has a length of 2 to 3 characters, which matches the typical length
+    of Australian state abbreviations.
+- table: bronze.crm_customers_raw
+  column: status
+  target: customer.status
+  description: The status of a customer in the CRM system.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column contains short strings that are likely to represent status codes.
+- table: bronze.crm_customers_raw
+  column: suburb
+  target: customer.suburb
+  description: The suburb of the customer's address.
+  pii_category: address
+  confidence: 0.9
+  rationale: The column contains typical Australian suburb names.
+- table: bronze.usage_events_raw
+  column: event_id
+  target: usage_event.event_id
+  description: This source column holds a unique identifier for a usage event.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name 'event_id' and its unique value for each row suggest it is an identifier.
+- table: bronze.usage_events_raw
+  column: event_ts
+  target: usage_event.event_ts
+  description: The timestamp when a usage event occurred.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and inferred type suggest a timestamp.
+- table: bronze.usage_events_raw
+  column: event_type
+  target: usage_event.event_type
+  description: The type of usage event, such as DATA, VOICE, or SMS.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and common shapes suggest a usage event type.
+- table: bronze.usage_events_raw
+  column: msisdn
+  target: usage_event.msisdn
+  description: The column msisdn holds mobile phone numbers in E.164 format.
+  pii_category: phone
+  confidence: 0.9
+  rationale: The column name and format match the expected format for mobile numbers.
+- table: bronze.usage_events_raw
+  column: quantity
+  target: usage_event.quantity
+  description: The quantity of usage events, such as megabytes for data, seconds for voice, or 1 for each SMS.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column is named quantity and has integer values.
+- table: bronze.usage_events_raw
+  column: unit
+  target: usage_event.unit
+  description: The unit of measurement for usage events, such as MB, sec, or count.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column contains short strings that appear to be units of measurement.
