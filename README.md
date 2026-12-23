@@ -17,7 +17,7 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 | 1 | Messy sources, medallion pipeline, 12 expectations, quarantine | Done, verified against the truth file |
 | 2 | LLM-proposed mappings and PII tags, PR approval, Unity Catalog write-back | Done; first proposals approved in PR 2 and applied |
 | 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Done; agent evaluated on Databricks |
-| 4 | Snowflake and BigQuery targets, cross-platform parity test | Planned |
+| 4 | Snowflake and BigQuery targets, cross-platform parity test | In progress: built and tested locally, not yet run on Snowflake or BigQuery |
 | 5 | Column masks, row filters, schema drift to pull request | Planned |
 | 6 | Databricks App, AI Search, Genie, dashboard | Planned |
 
@@ -135,6 +135,33 @@ called and contact details; LLM judges score correctness, relevance and personal
 
 Why it is built this way: [ADR 005](docs/adr/005-agent-uses-governed-functions-only.md).
 
+## Phase 4: one pipeline, three platforms
+
+```mermaid
+flowchart LR
+  P["src/pipelines<br/>Databricks SQL"] --> C["compiler<br/>sqlglot + rewrites"]
+  M["semantic model<br/>descriptions, PII"] --> C
+  C --> S["Snowflake<br/>tables, tags, masking"]
+  C --> B["BigQuery<br/>tables, descriptions"]
+  P --> D["Databricks"]
+  S --> T["parity test<br/>10 metrics"]
+  B --> T
+  D --> T
+```
+
+The Snowflake and BigQuery versions are compiled from the SQL that runs on Databricks, so each rule is written
+once. The result is committed in [generated/](generated/), and CI fails if it is out of date.
+
+* **Same data.** Each platform loads the same seeded files into text-only bronze tables.
+* **Same rules.** A translation that would change an answer is rewritten and tested. For example, Snowflake's own
+  `ADD_MONTHS` turns 30 November minus 6 months into 31 May, where Databricks gives 30 May.
+* **Same governance.** Column descriptions and PII categories come from the approved mappings. On Snowflake the PII
+  tag also masks the column for any role without `ROSETTA_PII_READER`.
+* **Checked twice.** A deploy compares every table with the truth file, then `parity` compares 10 metrics
+  (customers, revenue by month, data use, quarantined rows by rule, churn risk and others) with Databricks.
+
+Why it is built this way: [ADR 006](docs/adr/006-one-pipeline-compiled-to-three-platforms.md).
+
 ## Repository layout
 
 ```
@@ -146,14 +173,17 @@ src/metadata/propose.sql     the ai_query call with structured output
 src/agent/                   tools.sql: the agent's Unity Catalog functions
 src/notebooks/               job notebooks: setup, generate, verify, profile, propose, evaluate, apply, agent
 src/rosetta/agent/           LangGraph graph, tool allow-list, contact-detail guard, scoring
+src/rosetta/compiler/        Databricks SQL to Snowflake and BigQuery, loaders, parity test
 src/rosetta/generator/       seeded generator for the three source systems
 src/rosetta/semantic/        semantic model, profiler rules, prompt, proposals, scoring, apply plan, CLI
 src/rosetta/normalise.py     Python mirror of the silver parsing rules, used by the tests
 semantic/                    model.yaml (people), mappings.yaml (LLM + review), prompts/, proposals/
-eval/                        hand-labelled answer key for the proposals, questions for the agent
+eval/                        hand-labelled answer key for the proposals, questions for the agent, parity metrics
+generated/                   compiled Snowflake and BigQuery SQL (do not edit)
 tests/                       pytest: generator, silver rules, SQL, bundle, semantic model, privacy, apply
 docs/                        data README and architecture decision records
-.github/workflows/           ci, deploy (deploy + apply on main), propose-metadata (manual)
+.github/workflows/           ci, deploy (deploy + apply on main), propose-metadata (manual),
+                             parity (manual)
 ```
 
 ## Run it
@@ -211,6 +241,30 @@ databricks bundle run agent_eval --params "max_questions=3" # pilot
 databricks bundle run agent_eval                            # all 25 questions
 ```
 
+### Phase 4: Snowflake, BigQuery and the parity test
+
+```powershell
+pip install -e ".[platforms]"
+python -m rosetta.compiler build                   # after changing src/pipelines/ or semantic/
+python -m rosetta.generator --out data/landing     # the same files Databricks loads
+
+$env:SNOWFLAKE_ACCOUNT = "<organisation>-<account>"
+$env:SNOWFLAKE_USER = "<user>"
+$env:SNOWFLAKE_PRIVATE_KEY_PATH = "<path to .p8>"  # leave out to sign in with a browser
+python -m rosetta.compiler deploy snowflake
+python -m rosetta.compiler protect                 # optional: tags and masking, needs Enterprise Edition
+
+gcloud auth application-default login
+$env:BIGQUERY_PROJECT = "<project id>"
+python -m rosetta.compiler deploy bigquery
+
+python -m rosetta.compiler measure databricks      # repeat for snowflake and bigquery
+python -m rosetta.compiler parity
+```
+
+Everything fits the BigQuery sandbox, which needs no billing account. Its tables expire after 60 days; run
+`deploy` again to rebuild them.
+
 ## Design decisions
 
 * [ADR 001](docs/adr/001-bronze-keeps-raw-text.md): bronze keeps every column as text
@@ -218,6 +272,7 @@ databricks bundle run agent_eval                            # all 25 questions
 * [ADR 003](docs/adr/003-seeded-stdlib-generator.md): a seeded, standard-library-only generator
 * [ADR 004](docs/adr/004-llm-proposals-approved-in-git.md): the LLM proposes, a pull request approves, CI applies
 * [ADR 005](docs/adr/005-agent-uses-governed-functions-only.md): the agent uses governed functions only
+* [ADR 006](docs/adr/006-one-pipeline-compiled-to-three-platforms.md): one pipeline, compiled to three platforms
 
 ## Results
 

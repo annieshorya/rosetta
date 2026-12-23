@@ -31,6 +31,9 @@ jobs:
       - name: Validate the semantic model and mappings
         run: python -m rosetta.semantic validate
 
+      - name: Check that the generated Snowflake and BigQuery SQL is up to date
+        run: python -m rosetta.compiler build --check
+
       - uses: databricks/setup-cli@main
         if: env.DATABRICKS_TOKEN != ''
 
