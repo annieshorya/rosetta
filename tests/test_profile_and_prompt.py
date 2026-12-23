@@ -2,10 +2,9 @@
 
 import pytest
 
-from rosetta.semantic import load
 from rosetta.semantic.profile import collapse, only_shapes, profile_values, shape
 from rosetta.semantic.prompt import build_prompt, read_template
-from semantic_fixtures import ROOT
+from semantic_fixtures import ROOT, repo_model
 
 FEEDS = {
     "bronze.crm_customers_raw": "crm_customers",
@@ -57,7 +56,7 @@ def test_inferred_types_match_what_silver_parses(small):
 
 
 def test_no_raw_personal_value_reaches_a_prompt(small):
-    model = load(ROOT / "semantic")
+    model = repo_model()
     template = read_template(ROOT / "semantic", "v1")
     for table, column, values, profile in profiles(small):
         assert only_shapes(profile), (table, column)
@@ -68,7 +67,7 @@ def test_no_raw_personal_value_reaches_a_prompt(small):
 
 
 def test_a_profile_with_a_raw_value_is_refused():
-    model = load(ROOT / "semantic")
+    model = repo_model()
     profile = profile_values(["priya@example.com"])
     profile["masked_samples"] = ["priya@example.com"]
     with pytest.raises(ValueError, match="not shapes"):
@@ -76,7 +75,7 @@ def test_a_profile_with_a_raw_value_is_refused():
 
 
 def test_prompt_lists_every_target_and_the_profile(small):
-    model = load(ROOT / "semantic")
+    model = repo_model()
     _, _, _, profile = next(p for p in profiles(small) if p[1] == "email")
     prompt = build_prompt(read_template(ROOT / "semantic", "v1"), model, "bronze.crm_customers_raw", "email", profile)
     assert all(f"- {target}:" in prompt for target in model.targets())
