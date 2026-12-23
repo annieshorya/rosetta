@@ -1,0 +1,6 @@
+# Installed by src/notebooks/evaluate_agent.py on Databricks serverless.
+databricks-langchain>=0.20
+mlflow[databricks]>=3.16
+langchain==1.2.10
+langgraph==1.0.10
+langgraph-prebuilt==1.0.8

@@ -13,7 +13,16 @@ requires-python = ">=3.10"
 dependencies = ["pyyaml>=6"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    # Phase 3 tests: the agent graph, and the gold SQL and agent functions run in DuckDB.
+    "langgraph==1.0.10",
+    "langgraph-prebuilt==1.0.8",
+    "langchain-core>=1,<2",
+    "duckdb>=1.1",
+    "sqlglot>=26",
+]
 # For `python -m rosetta.semantic export`, which reads proposals through the SQL Statement API.
 databricks = ["databricks-sdk>=0.30"]
 

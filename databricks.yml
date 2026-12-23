@@ -11,6 +11,10 @@
 #   python -m rosetta.semantic export           # turn the proposals into a pull request
 #   databricks bundle run apply_metadata        # after merging: write comments and tags to Unity Catalog
 #
+# Phase 3 (the churn agent; refresh the pipeline first so its gold tables exist):
+#   databricks bundle run agent_eval --params "max_questions=3"   # pilot: functions, agent, 3 questions
+#   databricks bundle run agent_eval                              # all 25 questions
+#
 # The workspace comes from your Databricks CLI login (`databricks auth login`) locally,
 # and from the DATABRICKS_HOST / DATABRICKS_TOKEN secrets in GitHub Actions.
 
@@ -31,6 +35,13 @@ variables:
     description: >
       Workspace-hosted model that proposes mappings and PII categories (see Serving in the workspace).
       Llama 3.3 70B fills every field of the structured answer reliably.
+    default: databricks-meta-llama-3-3-70b-instruct
+
+  agent_endpoint:
+    description: Workspace-hosted model that runs the churn agent. It must support tool calling.
+    default: databricks-meta-llama-3-3-70b-instruct
+  judge_endpoint:
+    description: Workspace-hosted model that judges the agent's answers in the evaluation.
     default: databricks-meta-llama-3-3-70b-instruct
 
 targets:

@@ -184,6 +184,50 @@ datasets:
       as_of_date:
         description: Date of the latest usage event in the data. All windows are measured back from it.
         pii: none
+  gold.customer_risk:
+    entity: customer
+    columns_from: [customer]
+    columns:
+      plan_codes:
+        description: Sorted list of the plan codes on the customer's services.
+        pii: none
+      avg_monthly_spend_aud:
+        description: Total invoiced in AUD over the last 6 months, divided by 6.
+        pii: none
+      data_mb_30d:
+        description: Mobile data used in the 30 days up to as_of_date, in MB.
+        pii: none
+      data_mb_prev_30d:
+        description: Mobile data used in the 30 days before that, in MB.
+        pii: none
+      data_change_pct:
+        description: Percentage change from data_mb_prev_30d to data_mb_30d. Empty without an active mobile service or earlier usage.
+        pii: none
+      late_payments_6m:
+        description: Invoices in the last 6 months paid after the due date, or still unpaid past it.
+        pii: none
+      has_usage_drop:
+        description: "Churn signal: data_change_pct is below -40."
+        pii: none
+      pays_late:
+        description: "Churn signal: late_payments_6m is 2 or more."
+        pii: none
+      risk_band:
+        description: "Churn risk: high with both signals, medium with one, low with neither."
+        pii: none
+      as_of_date:
+        description: Date of the latest usage event in the data. All windows are measured back from it.
+        pii: none
+  gold.invoice_history:
+    entity: invoice
+    columns_from: [invoice, service]
+    columns:
+      payment_status:
+        description: "paid_on_time, paid_late, overdue (unpaid past the due date) or not_yet_due, as of as_of_date."
+        pii: none
+      as_of_date:
+        description: Date of the latest usage event in the data. Payment status is judged on this date.
+        pii: none
   gold.monthly_revenue:
     columns_from: [customer, service]
     columns:
