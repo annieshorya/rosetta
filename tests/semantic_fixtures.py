@@ -62,6 +62,15 @@ COLUMNS = {
         "billed_6m_aud", "avg_monthly_spend_aud", "late_payments_6m", "data_mb_30d", "data_mb_prev_30d",
         "as_of_date",
     ],
+    # Added in Phase 3; the order follows gold.sql.
+    "gold.customer_risk": [
+        "customer_key", "segment", "plan_codes", "avg_monthly_spend_aud", "data_mb_30d", "data_mb_prev_30d",
+        "data_change_pct", "late_payments_6m", "as_of_date", "has_usage_drop", "pays_late", "risk_band",
+    ],
+    "gold.invoice_history": [
+        "customer_key", "invoice_id", "service_key", "plan_code", "issue_date", "due_date", "paid_date",
+        "amount_aud", "payment_status", "as_of_date",
+    ],
     "gold.monthly_revenue": ["revenue_month", "segment", "plan_code", "invoice_count", "customer_count", "revenue_aud"],
     "gold.usage_daily": [
         "service_key", "customer_key", "usage_date", "data_mb", "voice_minutes", "sms_count", "event_count",

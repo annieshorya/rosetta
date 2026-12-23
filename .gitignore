@@ -15,6 +15,10 @@ data/
 # Local PR descriptions from `python -m rosetta.semantic export --no-pr`
 semantic/proposals/*.pr.md
 
+# Local MLflow runs
+mlruns/
+mlflow.db
+
 # Databricks CLI bundle state
 .databricks/
 

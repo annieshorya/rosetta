@@ -101,3 +101,78 @@ AS SELECT
   count(*)                                                             AS event_count
 FROM silver.usage_event
 GROUP BY 1, 2, 3;
+
+-- Churn signals, defined once. The agent's functions read this table, so every answer uses the same rule:
+--   usage drop: mobile data in the last 30 days is more than 40% below the 30 days before
+--   pays late:  2 or more late invoices in the last 6 months
+--   both = high, one = medium, none = low
+-- Usage can only drop on a service that is still open, so data_change_pct is NULL for customers
+-- without an active mobile service.
+CREATE OR REFRESH MATERIALIZED VIEW gold.customer_risk
+COMMENT 'Churn risk per customer from two explainable signals: a drop in mobile data use and late payments. Holds no contact details.'
+TBLPROPERTIES ('quality' = 'gold')
+AS
+WITH mobile_customers AS (
+  SELECT DISTINCT customer_key
+  FROM silver.service
+  WHERE service_type = 'mobile' AND status = 'active'
+),
+measured AS (
+  SELECT
+    c.customer_key,
+    c.segment,
+    c.plan_codes,
+    c.avg_monthly_spend_aud,
+    c.data_mb_30d,
+    c.data_mb_prev_30d,
+    CASE
+      WHEN m.customer_key IS NOT NULL AND c.data_mb_prev_30d > 0
+      THEN round(100 * (c.data_mb_30d - c.data_mb_prev_30d) / c.data_mb_prev_30d, 1)
+    END AS data_change_pct,
+    c.late_payments_6m,
+    c.as_of_date
+  FROM gold.customer_360 c
+  LEFT JOIN mobile_customers m ON m.customer_key = c.customer_key
+),
+signals AS (
+  SELECT
+    *,
+    coalesce(data_change_pct < -40, false) AS has_usage_drop,
+    late_payments_6m >= 2                  AS pays_late
+  FROM measured
+)
+SELECT
+  *,
+  CASE
+    WHEN has_usage_drop AND pays_late THEN 'high'
+    WHEN has_usage_drop OR pays_late THEN 'medium'
+    ELSE 'low'
+  END AS risk_band
+FROM signals;
+
+CREATE OR REFRESH MATERIALIZED VIEW gold.invoice_history
+COMMENT 'One row per invoice with its plan and payment status as of the latest usage date.'
+TBLPROPERTIES ('quality' = 'gold')
+AS
+WITH as_of AS (
+  SELECT CAST(max(event_ts) AS DATE) AS as_of_date FROM silver.usage_event
+)
+SELECT
+  i.customer_key,
+  i.invoice_id,
+  i.service_key,
+  s.plan_code,
+  i.issue_date,
+  i.due_date,
+  i.paid_date,
+  i.amount_aud,
+  CASE
+    WHEN i.is_paid AND i.paid_date > i.due_date THEN 'paid_late'
+    WHEN i.is_paid THEN 'paid_on_time'
+    WHEN i.due_date < a.as_of_date THEN 'overdue'
+    ELSE 'not_yet_due'
+  END AS payment_status,
+  a.as_of_date
+FROM silver.invoice i
+CROSS JOIN as_of a
+JOIN silver.service s ON s.service_key = i.service_key;

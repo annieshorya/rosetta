@@ -1,0 +1,50 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # Create the churn agent's Unity Catalog functions
+# MAGIC
+# MAGIC First task of the `rosetta-agent-eval` job. Creates the four SQL functions in `src/agent/tools.sql`
+# MAGIC in the `ai` schema. They read gold tables only and return no contact details, and they are the only
+# MAGIC tools the agent gets (ADR 005). Safe to re-run: every function is `CREATE OR REPLACE`.
+
+# COMMAND ----------
+
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.abspath(".."))
+
+from rosetta.agent.tools import TOOL_NAMES, render_functions
+
+dbutils.widgets.text("catalog", "rosetta")
+catalog = dbutils.widgets.get("catalog").strip()
+if not re.fullmatch(r"[A-Za-z0-9_]+", catalog):
+    raise ValueError(f"Catalog name must be letters, digits or underscores, got {catalog!r}")
+
+missing = [t for t in ("customer_risk", "invoice_history") if not spark.catalog.tableExists(f"{catalog}.gold.{t}")]
+if missing:
+    raise RuntimeError(f"Missing gold tables: {', '.join(missing)}. Refresh the rosetta-medallion pipeline first.")
+
+# COMMAND ----------
+
+with open(os.path.abspath("../agent/tools.sql"), encoding="utf-8") as handle:
+    statements = render_functions(handle.read(), catalog)
+for name in TOOL_NAMES:
+    spark.sql(statements[name])
+    print(f"created {catalog}.ai.{name}")
+
+# COMMAND ----------
+
+# Call each one, so a mistake shows up here and not as a confused answer from the agent.
+listed = spark.sql(f"SELECT * FROM {catalog}.ai.list_at_risk_customers(max_rows => 5)")
+display(listed)
+customer = listed.first().customer_key
+for call in (
+    f"get_customer_summary({customer})",
+    f"get_billing_history({customer}, 3)",
+    f"get_usage_trend({customer}, 4)",
+):
+    result = spark.sql(f"SELECT * FROM {catalog}.ai.{call}")
+    display(result)
+    if result.count() == 0:
+        raise AssertionError(f"{call} returned no rows for a customer that exists")

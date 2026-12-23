@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    agent_eval:
+      name: rosetta-agent-eval
+      description: >
+        Creates the agent's Unity Catalog functions, asks the churn agent every question in
+        eval/agent_questions.yaml, scores the answers with MLflow and writes a summary to
+        meta.agent_eval. Needs gold.customer_risk and gold.invoice_history, so refresh the pipeline first.
+        Set max_questions to 3 for a quick pilot before a full run.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: run_id
+          default: "{{job.run_id}}"
+        - name: agent_endpoint
+          default: ${var.agent_endpoint}
+        - name: judge_endpoint
+          default: ${var.judge_endpoint}
+        - name: prompt_version
+          default: v1
+        - name: max_questions
+          default: "0"
+      tasks:
+        - task_key: create_tools
+          notebook_task:
+            notebook_path: ../src/notebooks/create_agent_tools.py
+        - task_key: evaluate
+          depends_on:
+            - task_key: create_tools
+          notebook_task:
+            notebook_path: ../src/notebooks/evaluate_agent.py

@@ -1,4 +1,4 @@
-"""DDL for the meta tables Phase 2 writes. Created by the setup job and, if missing, by each job."""
+"""DDL for the meta tables Phases 2 and 3 write. Created by the setup job and, if missing, by each job."""
 
 META_TABLES = {
     "column_profile": """
@@ -29,6 +29,13 @@ META_TABLES = {
           false_pii INT, pii_precision DOUBLE, low_confidence INT,
           details STRING, evaluated_at TIMESTAMP)
         COMMENT 'Raw LLM proposals scored against eval/mapping_answer_key.yaml, one row per proposal run.'
+    """,
+    "agent_eval": """
+        CREATE TABLE IF NOT EXISTS {catalog}.meta.agent_eval (
+          run_id STRING, mlflow_run_id STRING, model STRING, judge_model STRING, prompt_version STRING,
+          questions INT, metrics MAP<STRING, DOUBLE>, scored MAP<STRING, INT>,
+          risk_precision DOUBLE, risk_recall DOUBLE, evaluated_at TIMESTAMP)
+        COMMENT 'One row per agent evaluation: average and coverage of each scorer and the risk rule against the truth.'
     """,
     "audit_log": """
         CREATE TABLE IF NOT EXISTS {catalog}.meta.audit_log (
