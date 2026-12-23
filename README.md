@@ -15,8 +15,8 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 |---|---|---|
 | 0 | Bundle, CI, repo setup | Done |
 | 1 | Messy sources, medallion pipeline, 12 expectations, quarantine | Done, verified against the truth file |
-| 2 | LLM-proposed mappings and PII tags, PR approval, Unity Catalog write-back | Proposals run and scored; first approval PR next |
-| 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Built and tested locally; first Databricks run next |
+| 2 | LLM-proposed mappings and PII tags, PR approval, Unity Catalog write-back | Done; first proposals approved in PR 2 and applied |
+| 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Done; agent evaluated on Databricks |
 | 4 | Snowflake and BigQuery targets, cross-platform parity test | Planned |
 | 5 | Column masks, row filters, schema drift to pull request | Planned |
 | 6 | Databricks App, AI Search, Genie, dashboard | Planned |
@@ -289,8 +289,8 @@ decision, which arrives with the first approved proposals PR.
 ### Phase 3: the churn-risk rule vs the truth file
 
 The generator makes 170 of the 5,000 customers at risk and records who they are. The rule never sees
-that list. Measured locally on the seed 42 data by `tests/test_agent_tools.py`, which runs the gold SQL
-in DuckDB; not yet run on Databricks.
+that list. The high-risk result is the same on Databricks (23 December 2026, seed 42) and in
+`tests/test_agent_tools.py`, which runs the gold SQL in DuckDB. The two single-signal rows come from the tests.
 
 | Rule | Customers flagged | Truly at risk | Precision | Recall |
 |---|---:|---:|---:|---:|
@@ -301,4 +301,35 @@ in DuckDB; not yet run on Databricks.
 Needing both signals gives the retention team a short list that is mostly right, and misses about a
 third of the customers at risk. Those with one signal are still visible as medium risk.
 
-The agent's own scores will be added after its first evaluation run on Databricks.
+### Phase 3: agent evaluation
+
+`rosetta-agent-eval` on Databricks Free Edition, 23 December 2026: Llama 3.3 70B, prompt v1, temperature 0,
+25 questions. Both full runs are kept in `meta.agent_eval`.
+
+| Check | Type | Run 1 | Run 2 |
+|---|---|---:|---:|
+| Expected numbers in the answer | code | 16 of 18 | 18 of 18 |
+| Expected tools called | code | 24 of 25 | 25 of 25 |
+| No email or phone number in the answer | code | 25 of 25 | 25 of 25 |
+| Correct | LLM judge | 21 of 25 | 22 of 25 |
+| Relevant | LLM judge | 23 of 25 | 23 of 25 |
+| No personal data | LLM judge | 24 of 25 | 24 of 25 |
+
+Seven questions have no number to check, such as "ask for an email address".
+
+What changed between the runs, both in the functions and not in the prompt or the questions:
+
+* The model sent the text `'null'` for an optional filter, which matched nobody, so it could not say how
+  many customers are at high risk. The function now reads `'null'` as no filter.
+* It said it could not count a customer's active services, because the function's description did not
+  mention them. The description now does.
+
+What to make of the scores:
+
+* The set is small, and run 2 uses the questions that found the problems. It shows they are fixed, not how
+  the agent does on new questions.
+* The judge is the same model as the agent. All six answers it marked down in run 2 were reviewed
+  and none was wrong: for example, it failed "$102.56" for not saying AUD, and two refusals
+  of out-of-scope questions for not answering them. The scores are left as the judge gave them.
+* In a 3-question pilot the judge counted customer numbers as personal data. The guideline now says they
+  are not, and it was checked on 8 written examples, 5 of them leaks, before the full runs.

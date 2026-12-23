@@ -7,6 +7,7 @@
 --   * read gold only, never bronze or silver
 --   * never return a name, email, phone number or date of birth
 --   * cap the rows returned, because every row is put into the prompt
+--   * read the text 'null' as no filter: models send it for an optional parameter
 --
 -- Parameter names differ from every column name on purpose: inside a SQL function a column wins over a
 -- parameter with the same name, so `WHERE customer_key = customer_key` would match every row.
@@ -20,7 +21,7 @@ RETURNS TABLE (
   late_payments_6m BIGINT, data_mb_30d DOUBLE, data_mb_prev_30d DOUBLE, data_change_pct DOUBLE,
   has_usage_drop BOOLEAN, pays_late BOOLEAN, risk_band STRING, as_of_date DATE
 )
-COMMENT 'One customer: segment, plans, tenure in months, average monthly spend and 6-month billing in AUD, late payments in 6 months, mobile data in the last 30 days and the 30 days before, percentage change, and churn risk band (high, medium or low) with its two signals. Returns no rows if the customer does not exist. Never returns contact details.'
+COMMENT 'One customer: segment, active or inactive status, plans, number of active services, tenure in months, average monthly spend and 6-month billing in AUD, late payments in 6 months, mobile data in the last 30 days and the 30 days before, percentage change, and churn risk band (high, medium or low) with its two signals. Returns no rows if the customer does not exist. Never returns contact details.'
 RETURN
   SELECT
     c.customer_key, c.segment, c.status, array_join(c.plan_codes, ', '), c.tenure_months,
@@ -92,9 +93,9 @@ RETURN
       row_number() OVER (ORDER BY r.avg_monthly_spend_aud DESC, r.customer_key) AS call_order
     FROM {catalog}.gold.customer_risk r
     WHERE r.risk_band = 'high'
-      AND (nullif(trim(segment_filter), '') IS NULL
+      AND (lower(trim(coalesce(segment_filter, ''))) IN ('', 'null', 'none', 'all')
         OR r.segment = replace(lower(trim(segment_filter)), ' ', '_'))
-      AND (nullif(trim(plan_filter), '') IS NULL
+      AND (lower(trim(coalesce(plan_filter, ''))) IN ('', 'null', 'none', 'all')
         OR array_contains(r.plan_codes, upper(trim(plan_filter))))
   )
   SELECT

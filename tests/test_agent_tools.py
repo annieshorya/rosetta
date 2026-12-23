@@ -147,7 +147,9 @@ def test_at_risk_list_filters_caps_and_counts(warehouse, high_risk):
     assert small and {r["segment"] for r in small} == {"small_business"}
     plan = warehouse.call("list_at_risk_customers", plan_filter="mob-25", max_rows=50)
     assert plan and all("MOB-25" in r["plan_codes"] for r in plan)
-    assert warehouse.call("list_at_risk_customers", segment_filter="", plan_filter=" ") == rows
+    # Models send these instead of leaving an optional parameter out.
+    for nothing in ("", " ", "null", "None", "all"):
+        assert warehouse.call("list_at_risk_customers", segment_filter=nothing, plan_filter=nothing) == rows
     assert warehouse.call("list_at_risk_customers", plan_filter="MOB-99") == []
 
 
