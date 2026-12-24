@@ -25,7 +25,8 @@ copies of every rule, and nothing that notices when one of them changes.
   data arrives in one load, so there is nothing to refresh, and an idle dynamic table can still use trial credit.
   The BigQuery sandbox allows no `INSERT` or `MERGE`, and this needs neither.
 * Descriptions and PII categories come from the approved semantic model on every platform. In Snowflake the
-  masking policies are attached to the `pii_category` tag, so tagging a column is what masks it. In BigQuery the
+  masking policies are attached to the `pii_category` tag, so tagging a column is what masks it. That needs Enterprise
+  Edition; on Standard Edition `protect --tags-only` tags the columns without masking them. In BigQuery the
   category is written in the column description. Policy tags are left out.
 
 ## Consequences

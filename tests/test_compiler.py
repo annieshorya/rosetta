@@ -153,6 +153,12 @@ def test_every_personal_column_is_tagged_and_so_masked(views, semantic):
     assert "customer_risk MODIFY COLUMN" not in protected  # it holds no personal data
 
 
+def test_tags_only_leaves_out_every_masking_policy(views, semantic):
+    statements = render.snowflake_protection(views, semantic, masking=False)
+    assert not any("MASKING" in s for s in statements)
+    assert sum("pii_category =" in s for s in statements) > 20
+
+
 def test_bigquery_descriptions_name_the_pii_category(views, semantic):
     text = "\n".join(render.descriptions("bigquery", views, semantic))
     assert "[PII: email]" in text and "[PII: none]" not in text

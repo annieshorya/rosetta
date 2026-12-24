@@ -93,10 +93,14 @@ def cmd_deploy(args) -> int:
 def cmd_protect(args) -> int:
     platform = platforms.connect("snowflake")
     platform.use()
-    statements = render.snowflake_protection(pipeline.load(args.root), model.load(args.root / "semantic"))
+    views, semantic = pipeline.load(args.root), model.load(args.root / "semantic")
+    statements = render.snowflake_protection(views, semantic, masking=not args.tags_only)
     for statement in statements:
         platform.execute(statement)
-    print(f"{len(statements)} statements run. Only roles granted {render.PII_READER} now see personal data.")
+    if args.tags_only:
+        print(f"{len(statements)} statements run. Personal data is tagged but NOT masked.")
+    else:
+        print(f"{len(statements)} statements run. Only roles granted {render.PII_READER} now see personal data.")
     return 0
 
 
@@ -143,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     deploy_.set_defaults(run=cmd_deploy)
 
     protect = commands.add_parser("protect", help="Snowflake tags and masking policies")
+    protect.add_argument("--tags-only", action="store_true", help="no masking policies (they need Enterprise Edition)")
     protect.set_defaults(run=cmd_protect)
 
     measure = commands.add_parser("measure", help="save the parity metrics of one platform")

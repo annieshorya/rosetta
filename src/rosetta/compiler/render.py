@@ -159,10 +159,11 @@ def descriptions(platform: str, views: list[View], model: SemanticModel) -> list
     return statements
 
 
-def snowflake_protection(views: list[View], model: SemanticModel) -> list[str]:
-    """Tags on every PII column, and masking policies attached to the tag (needs Enterprise Edition).
+def snowflake_protection(views: list[View], model: SemanticModel, masking: bool = True) -> list[str]:
+    """Tags on every PII column, and masking policies attached to the tag.
 
-    Attaching the policies to the tag means a column is masked as soon as it is tagged.
+    Attaching the policies to the tag means a column is masked as soon as it is tagged. Masking policies need
+    Enterprise Edition; masking=False leaves them out and only tags.
     """
     columns = table_columns(views, model)
     desired = desired_state(model, columns)
@@ -174,6 +175,8 @@ def snowflake_protection(views: list[View], model: SemanticModel) -> list[str]:
         "CREATE TAG IF NOT EXISTS governance.approved_in",
         "CREATE TAG IF NOT EXISTS governance.pii_category "
         "ALLOWED_VALUES 'name', 'email', 'phone', 'dob', 'address', 'multiple'",
+    ]
+    policies = [
         "CREATE MASKING POLICY IF NOT EXISTS governance.mask_text AS (val VARCHAR) RETURNS VARCHAR ->\n"
         f"  CASE WHEN val IS NULL OR {visible} THEN val ELSE '***MASKED***' END",
         "CREATE MASKING POLICY IF NOT EXISTS governance.mask_date AS (val DATE) RETURNS DATE ->\n"
@@ -182,6 +185,8 @@ def snowflake_protection(views: list[View], model: SemanticModel) -> list[str]:
         "ALTER TAG governance.pii_category SET MASKING POLICY governance.mask_text FORCE",
         "ALTER TAG governance.pii_category SET MASKING POLICY governance.mask_date FORCE",
     ]
+    if masking:
+        statements += policies
     for name in columns:
         tags = desired.table_tags.get(name)
         if tags:

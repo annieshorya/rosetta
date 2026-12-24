@@ -17,7 +17,7 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 | 1 | Messy sources, medallion pipeline, 12 expectations, quarantine | Done, verified against the truth file |
 | 2 | LLM-proposed mappings and PII tags, PR approval, Unity Catalog write-back | Done; first proposals approved in PR 2 and applied |
 | 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Done; agent evaluated on Databricks |
-| 4 | Snowflake and BigQuery targets, cross-platform parity test | In progress: built and tested locally, not yet run on Snowflake or BigQuery |
+| 4 | Snowflake and BigQuery targets, cross-platform parity test | Done; all three platforms give the same answers |
 | 5 | Column masks, row filters, schema drift to pull request | Planned |
 | 6 | Databricks App, AI Search, Genie, dashboard | Planned |
 
@@ -155,8 +155,9 @@ once. The result is committed in [generated/](generated/), and CI fails if it is
 * **Same data.** Each platform loads the same seeded files into text-only bronze tables.
 * **Same rules.** A translation that would change an answer is rewritten and tested. For example, Snowflake's own
   `ADD_MONTHS` turns 30 November minus 6 months into 31 May, where Databricks gives 30 May.
-* **Same governance.** Column descriptions and PII categories come from the approved mappings. On Snowflake the PII
-  tag also masks the column for any role without `ROSETTA_PII_READER`.
+* **Same governance.** Column descriptions and PII categories come from the approved mappings. On Snowflake
+  every PII column is tagged. Masking policies attached to that tag are generated too, but need Enterprise
+  Edition, so they have not been run.
 * **Checked twice.** A deploy compares every table with the truth file, then `parity` compares 10 metrics
   (customers, revenue by month, data use, quarantined rows by rule, churn risk and others) with Databricks.
 
@@ -252,7 +253,7 @@ $env:SNOWFLAKE_ACCOUNT = "<organisation>-<account>"
 $env:SNOWFLAKE_USER = "<user>"
 $env:SNOWFLAKE_PRIVATE_KEY_PATH = "<path to .p8>"  # leave out to sign in with a browser
 python -m rosetta.compiler deploy snowflake
-python -m rosetta.compiler protect                 # optional: tags and masking, needs Enterprise Edition
+python -m rosetta.compiler protect --tags-only     # PII tags; without the flag also masking (Enterprise Edition)
 
 gcloud auth application-default login
 $env:BIGQUERY_PROJECT = "<project id>"
@@ -388,3 +389,22 @@ What to make of the scores:
   of out-of-scope questions for not answering them. The scores are left as the judge gave them.
 * In a 3-question pilot the judge counted customer numbers as personal data. The guideline now says they
   are not, and it was checked on 8 written examples, 5 of them leaks, before the full runs.
+
+### Phase 4: the same answers on three platforms
+
+24 December 2026, seed 42, all three batches: Databricks Free Edition, a Snowflake Standard Edition trial and the
+BigQuery sandbox. On Snowflake and BigQuery every table also matched the truth file. The metrics are saved in
+[eval/parity/](eval/parity/), and `python -m rosetta.compiler parity` compares them.
+
+| Metric | Databricks | Snowflake | BigQuery |
+|---|---:|---:|---:|
+| Customers | 5,000 | 5,000 | 5,000 |
+| Revenue, November 2026 (AUD) | 334,656.65 | 334,656.65 | 334,656.65 |
+| Mobile data, November 2026 (MB) | 35,653,653 | 35,653,653 | 35,653,653 |
+| Quarantined rows | 5,647 | 5,647 | 5,647 |
+| Customers with one service | 4,038 | 4,038 | 4,038 |
+| Total customer tenure (months) | 238,421 | 238,421 | 238,421 |
+| High-risk customers | 130 | 130 | 130 |
+
+The full test compares 10 metrics and 47 values, including revenue for each of 11 months and quarantined rows for
+each rule. All 47 agree.
