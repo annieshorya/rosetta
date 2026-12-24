@@ -19,19 +19,27 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 | 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Done; agent evaluated on Databricks |
 | 4 | Snowflake and BigQuery targets, cross-platform parity test | Done; all three platforms give the same answers |
 | 5 | Column masks, row filters, schema drift to pull request | Done; checked on Databricks as different users |
-| 6 | Databricks App, AI Search, Genie, dashboard | Planned |
+| 6 | Databricks App, AI Search, Genie, dashboard | Built and tested locally; not yet run on Databricks |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   G["Seeded generator<br/>(Python, stdlib only)"] --> V[("UC volume<br/>landing/raw_files")]
-  V -- "Auto Loader" --> B["bronze<br/>4 streaming tables<br/>all strings"]
+  V -- "Auto Loader" --> B["bronze<br/>5 streaming tables<br/>all strings"]
   B --> C["silver *_conformed<br/>parsed, normalised,<br/>duplicates flagged"]
   C -- "12 expectations" --> S["silver<br/>customer, service,<br/>invoice, usage_event"]
   C -- "failed rows + rule" --> Q["silver.quarantine"]
-  S --> GO["gold<br/>customer_360<br/>monthly_revenue<br/>usage_daily"]
+  B -- "call notes,<br/>redacted" --> GO
+  S --> GO["gold<br/>customer_360, customer_risk<br/>invoice_history, usage_daily<br/>monthly_revenue, call_notes"]
+  GO --> X["AI Search index"]
+  GO --> F["6 governed functions"]
+  X --> F --> A["churn agent<br/>chat app"]
+  GO --> N["Genie space"]
+  Q --> D["quality and governance<br/>dashboard"]
 ```
+
+The same gold tables are also compiled to Snowflake and BigQuery (Phase 4), except for the call notes.
 
 Everything from bronze to gold is one serverless pipeline ([resources/medallion.pipeline.yml](resources/medallion.pipeline.yml)),
 which fits Databricks Free Edition's limit of one active pipeline per type.
@@ -45,6 +53,7 @@ AcmeTel's three systems disagree with each other in the ways real systems do. Th
 | CRM customers | CSV | 5,250 | 5,000 | ids like `CUST-000123`; 200 duplicates; mixed date formats; invalid emails |
 | Billing accounts | JSON lines | 6,095 | 6,095 | customer as `C123` or `c-000123`; `opened` as epoch ms or two date formats |
 | Billing invoices | JSON lines | 54,581 | 53,510 | money in cents; orphan invoices; missing ids; negative amounts |
+| Call notes | JSON lines | 2,000 | 2,000 | free text; a third contain the customer's own personal details |
 | Usage events | JSON lines | 292,698 | 288,372 | keyed only by phone number in two formats; KB vs MB; epoch vs ISO timestamps |
 
 The generator also writes `_meta/truth.json`, which records every problem it injected. The `verify` job
@@ -198,13 +207,44 @@ columns are proposed once.
 
 Why it is built this way: [ADR 007](docs/adr/007-tags-drive-masks-and-drift-is-hidden-first.md).
 
+## Phase 6: four ways in, one set of rules
+
+```mermaid
+flowchart LR
+  P["a person"] --> A["chat app<br/>churn agent"]
+  P --> N["Genie space"]
+  P --> D["dashboard"]
+  A --> F["governed functions"]
+  F -- "note ids only" --> X["AI Search"]
+  F --> U["Unity Catalog<br/>masks + row filter<br/>for that person"]
+  N --> U
+  D --> U
+```
+
+* **Call notes.** Support agents' notes are redacted in silver, then indexed with AI Search. The agent has two new
+  functions: `get_call_notes` for one customer and `search_call_notes`, which finds notes by meaning, such as "calls
+  keep dropping at home".
+* **Chat app.** A Streamlit page over the Phase 3 agent. It acts as the person using it and shows which functions each
+  answer came from ([app/](app/)).
+* **Genie space.** Questions in plain language over five gold tables, with the personal columns left out.
+* **Dashboard.** One page for data quality (rules, failures, quarantine) and one for governance (personal data columns,
+  audit log, drift, agent scores).
+
+The search index knows nothing about masks or row filters, so it is only asked which notes are closest. The text is
+read from a filtered table. Phase 5 also left three gold tables without a state column, and so without a row filter.
+They have one now.
+
+Why it is built this way: [ADR 008](docs/adr/008-every-door-uses-the-viewers-own-access.md).
+
 ## Repository layout
 
 ```
 databricks.yml               Asset Bundle: variables and the dev target
 resources/                   pipeline and jobs (setup, load_data, verify, profile_and_propose, apply_metadata,
-                             agent_eval, detect_drift)
-src/pipelines/               Lakeflow SQL: bronze, silver_conformed, silver, quarantine, gold
+                             agent_eval, detect_drift, search_index), app, Genie space, dashboard
+app/                         the chat page; requirements.txt in the root is its pinned package list
+src/pipelines/               Lakeflow SQL: bronze, silver_conformed, silver, quarantine, gold, call_notes
+src/dashboards/, src/genie/  definitions of the dashboard and the Genie space
 src/metadata/propose.sql     the ai_query call with structured output
 src/agent/                   tools.sql: the agent's Unity Catalog functions
 src/governance/              functions.sql: what a masked value looks like, and the row filter
@@ -275,7 +315,7 @@ without touching Git. The `propose-metadata` GitHub Action runs the first three 
 databricks bundle deploy
 databricks bundle run medallion                             # builds the two new gold tables
 databricks bundle run agent_eval --params "max_questions=3" # pilot
-databricks bundle run agent_eval                            # all 25 questions
+databricks bundle run agent_eval                            # all questions
 ```
 
 ### Phase 4: Snowflake, BigQuery and the parity test
@@ -321,6 +361,24 @@ To compare what two people see, run `src/notebooks/who_sees_what.py` as each of 
 requests" under Settings, Actions, General. GitHub holds the tests on a pull request opened by a workflow until you
 approve the run on its page.
 
+### Phase 6: search, app, Genie space and dashboard
+
+A workspace that already has data needs one full reload, because the source files gain call notes.
+
+```powershell
+databricks bundle deploy                                   # also creates the app, Genie space and dashboard
+databricks bundle run load_data --params "reset=true"      # new source files, call notes included
+databricks bundle run medallion --full-refresh-all         # the files were replaced, so start again
+databricks bundle run apply_metadata                       # tags for the new columns
+databricks bundle run verify                               # also checks that no note kept its customer's details
+databricks bundle run search_index                         # the first run can take up to 45 minutes
+databricks bundle run agent_eval                           # all 29 questions
+databricks bundle run churn_assistant                      # starts the app and prints its address
+```
+
+To try the page on a laptop, set `DATABRICKS_WAREHOUSE_ID`, then `pip install -r app/requirements.in` and
+`streamlit run app/app.py`. It uses your CLI login.
+
 ## Design decisions
 
 * [ADR 001](docs/adr/001-bronze-keeps-raw-text.md): bronze keeps every column as text
@@ -330,6 +388,7 @@ approve the run on its page.
 * [ADR 005](docs/adr/005-agent-uses-governed-functions-only.md): the agent uses governed functions only
 * [ADR 006](docs/adr/006-one-pipeline-compiled-to-three-platforms.md): one pipeline, compiled to three platforms
 * [ADR 007](docs/adr/007-tags-drive-masks-and-drift-is-hidden-first.md): tags drive the masks, and a new column is hidden until approved
+* [ADR 008](docs/adr/008-every-door-uses-the-viewers-own-access.md): search, chat, Genie and the dashboard use the viewer's own access
 
 ## Results
 
@@ -477,7 +536,7 @@ each rule. All 47 agree.
 | `pii_readers` | clear | 5,000 | 130 |
 
 * **The row filter has a gap.** `list_at_risk_customers` still counts every state for the NSW team, because
-  `gold.customer_risk` has no state column. Opening one customer's summary is filtered.
+  `gold.customer_risk` had no state column. Opening one customer's summary is filtered. Phase 6 adds the column.
 * **Masking changed no results.** After a full refresh with the policies on, `rosetta-verify` passed and all Databricks
   parity metrics were identical to the saved ones. Snowflake and BigQuery were not run again.
 * **The agent** was checked with 3 questions, not the full 25: expected values and tools were right in 3 of 3, and the

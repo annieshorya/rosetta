@@ -1,6 +1,7 @@
 # ADR 005: The agent uses governed functions only
 
-**Status:** accepted (Phase 3)
+**Status:** accepted (Phase 3). Phase 6 added two functions over call notes, `get_call_notes` and
+`search_call_notes`, under the same rules ([ADR 008](008-every-door-uses-the-viewers-own-access.md)).
 
 ## Context
 
