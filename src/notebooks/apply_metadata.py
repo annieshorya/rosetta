@@ -6,6 +6,7 @@
 # MAGIC workflow does this on every push to main). It reads `semantic/model.yaml` and
 # MAGIC `semantic/mappings.yaml` as deployed by the bundle, compares them with the comments and tags
 # MAGIC in `information_schema`, and changes only what differs, so a second run changes nothing.
+# MAGIC The `pii_category` and `row_scope` tags are what the policies from `protect_data` act on.
 # MAGIC Every change is written to `meta.audit_log` with the pull request, Git SHA and actor.
 # MAGIC
 # MAGIC | Parameter | Meaning |
@@ -28,6 +29,7 @@ sys.path.insert(0, os.path.abspath(".."))
 
 from rosetta.semantic import load
 from rosetta.semantic.apply import desired_state, plan, state_from_rows, to_sql
+from rosetta.semantic.protect import load_access
 from rosetta.semantic.tables import ensure_meta_tables
 
 # COMMAND ----------
@@ -45,7 +47,9 @@ if pr and not pr.isdigit():
 actor = dbutils.widgets.get("actor").strip() or spark.sql("SELECT current_user() AS u").first().u
 run_id = str(uuid.uuid4())
 
-model = load(os.path.abspath("../../semantic"))
+semantic_dir = os.path.abspath("../../semantic")
+model = load(semantic_dir)
+access = load_access(semantic_dir, model)
 ensure_meta_tables(spark, catalog)
 
 # COMMAND ----------
@@ -67,7 +71,7 @@ tables, comments, column_tags, table_tags, table_types = state_from_rows(
     rows(f"SELECT schema_name, table_name, tag_name, tag_value FROM {info}.table_tags WHERE schema_name IN {SCHEMAS}"),
     rows(f"SELECT table_schema, table_name, table_type FROM {info}.tables WHERE table_schema IN {SCHEMAS}"),
 )
-desired = desired_state(model, tables)
+desired = desired_state(model, tables, access.scope_of())
 changes = plan(desired, comments, column_tags, table_tags)
 print(f"{len(changes)} changes planned across {len(tables)} tables")
 
@@ -113,7 +117,7 @@ finally:
 # COMMAND ----------
 
 if desired.unclassified:
-    print(f"{len(desired.unclassified)} columns have no PII decision yet (no approved mapping):")
+    print(f"{len(desired.unclassified)} columns have no PII decision yet, so they are hidden:")
     for table, column in desired.unclassified:
         print(f"  {table}.{column}")
 if desired.not_in_model:

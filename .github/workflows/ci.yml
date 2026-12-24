@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Pull requests opened by a workflow do not start this one, so those workflows start it themselves.
+  workflow_dispatch:
 
 jobs:
   test:

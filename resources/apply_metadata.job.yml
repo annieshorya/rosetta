@@ -4,7 +4,8 @@ resources:
       name: rosetta-apply-metadata
       description: >
         Applies the approved semantic model (semantic/model.yaml and semantic/mappings.yaml) to Unity
-        Catalog as column comments and tags (pii, pii_category, entity, source_system, approved_in).
+        Catalog as column comments and tags (pii, pii_category, entity, source_system, approved_in, row_scope),
+        after creating the policies in semantic/access.yaml that mask tagged columns and filter rows.
         Changes only what differs and logs every change in meta.audit_log. Run by the deploy workflow
         after a merge to main; set dry_run to true to see the SQL without running it.
       parameters:
@@ -19,6 +20,11 @@ resources:
         - name: dry_run
           default: "false"
       tasks:
+        - task_key: protect
+          notebook_task:
+            notebook_path: ../src/notebooks/protect_data.py
         - task_key: apply
+          depends_on:
+            - task_key: protect
           notebook_task:
             notebook_path: ../src/notebooks/apply_metadata.py

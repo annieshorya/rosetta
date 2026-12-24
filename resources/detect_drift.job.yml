@@ -1,0 +1,46 @@
+resources:
+  jobs:
+    detect_drift:
+      name: rosetta-detect-drift
+      description: >
+        Compares the bronze tables with semantic/mappings.yaml. A column nobody has approved is tagged as
+        unreviewed, which hides it, and the workspace-hosted LLM is asked to propose a mapping and PII category
+        for it. The schema-drift workflow in GitHub runs this daily and turns the proposals into a pull request.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: run_id
+          default: "{{job.run_id}}"
+        - name: llm_endpoint
+          default: ${var.llm_endpoint}
+        - name: prompt_version
+          default: v1
+        - name: scope
+          default: unmapped
+      tasks:
+        - task_key: hide_new_columns
+          notebook_task:
+            notebook_path: ../src/notebooks/apply_metadata.py
+        - task_key: detect
+          depends_on:
+            - task_key: hide_new_columns
+          notebook_task:
+            notebook_path: ../src/notebooks/detect_drift.py
+        - task_key: any_new_columns
+          depends_on:
+            - task_key: detect
+          condition_task:
+            op: GREATER_THAN
+            left: "{{tasks.detect.values.new_columns}}"
+            right: "0"
+        - task_key: profile
+          depends_on:
+            - task_key: any_new_columns
+              outcome: "true"
+          notebook_task:
+            notebook_path: ../src/notebooks/profile_columns.py
+        - task_key: propose
+          depends_on:
+            - task_key: profile
+          notebook_task:
+            notebook_path: ../src/notebooks/propose_mappings.py

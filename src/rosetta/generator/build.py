@@ -401,6 +401,16 @@ def build_accounts(config: GeneratorConfig, services: list[Service]) -> list[dic
     return rows
 
 
+def add_billing_email(config: GeneratorConfig, services: list[Service], people: list[Person], rows: list[dict]) -> int:
+    """Schema drift: accounts in the last batch carry a field billing never sent before. No other value changes."""
+    rng = Rng(config.seed, "billing_email")
+    email = {person.key: person.email for person in people}
+    count = len(rows) // config.n_batches
+    for service, row in list(zip(services, rows, strict=True))[len(rows) - count :]:
+        row["billing_email"] = messy_email(email[service.customer_key], rng) if rng.chance(0.9) else None
+    return count
+
+
 def month_starts(first: date, last: date) -> list[date]:
     months, current = [], date(first.year, first.month, 1)
     while current <= last:
@@ -592,6 +602,7 @@ def generate(config: GeneratorConfig | None = None) -> Dataset:
 
     crm, crm_truth = build_crm(config, people)
     accounts = build_accounts(config, services)
+    drifted = add_billing_email(config, services, people, accounts) if config.schema_drift else 0
     invoices, invoice_truth = build_invoices(config, services, at_risk)
     usage, usage_truth = build_usage(config, services, at_risk)
 
@@ -643,4 +654,6 @@ def generate(config: GeneratorConfig | None = None) -> Dataset:
             },
         },
     }
+    if drifted:
+        truth["schema_drift"] = {"feed": "billing_accounts", "column": "billing_email", "rows": drifted}
     return Dataset(config=config, feeds=feeds, truth=truth)

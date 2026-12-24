@@ -3,7 +3,15 @@ import json
 from rosetta.semantic import parse
 from rosetta.semantic.evaluate import load_answer_key, score
 from rosetta.semantic.model import read_yaml
-from rosetta.semantic.proposals import dump, merge, parse_response, pr_body, proposals_doc, set_pr_number
+from rosetta.semantic.proposals import (
+    better_answer,
+    dump,
+    merge,
+    parse_response,
+    pr_body,
+    proposals_doc,
+    set_pr_number,
+)
 from semantic_fixtures import ROOT, model_doc, repo_model
 
 TARGETS = set(repo_model().targets())
@@ -50,6 +58,13 @@ def test_a_garbled_category_is_read_only_when_unambiguous():
     assert p["target"] == "invoice.due_date" and p["pii_category"] == "none"
     assert "pii_category \"none', \" was malformed and read as none" in p["problems"]
     assert parse_response(answer(pii_category="email or phone"), TARGETS)["pii_category"] == ""
+
+
+def test_a_second_answer_is_used_only_when_it_is_better():
+    first = {"pii_category": "email", "problems": ["description is missing", "confidence is missing"]}
+    second = better_answer(first, {"pii_category": "email", "problems": []})
+    assert second["problems"] == ["the first answer was incomplete, so the model was asked twice"]
+    assert better_answer(first, {"pii_category": "none", "problems": ["a", "b"]}) is first
 
 
 def test_merge_adds_new_columns_and_keeps_approved_ones():

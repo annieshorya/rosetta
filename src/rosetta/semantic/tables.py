@@ -1,4 +1,4 @@
-"""DDL for the meta tables Phases 2 and 3 write. Created by the setup job and, if missing, by each job."""
+"""DDL for the meta tables Phases 2, 3 and 5 write. Created by the setup job and, if missing, by each job."""
 
 META_TABLES = {
     "column_profile": """
@@ -36,6 +36,11 @@ META_TABLES = {
           questions INT, metrics MAP<STRING, DOUBLE>, scored MAP<STRING, INT>,
           risk_precision DOUBLE, risk_recall DOUBLE, evaluated_at TIMESTAMP)
         COMMENT 'One row per agent evaluation: average and coverage of each scorer and the risk rule against the truth.'
+    """,
+    "schema_drift": """
+        CREATE TABLE IF NOT EXISTS {catalog}.meta.schema_drift (
+          run_id STRING, table_name STRING, column_name STRING, kind STRING, detected_at TIMESTAMP)
+        COMMENT 'Differences between bronze and the approved mappings, per check. Kind none: the check found nothing.'
     """,
     "audit_log": """
         CREATE TABLE IF NOT EXISTS {catalog}.meta.audit_log (

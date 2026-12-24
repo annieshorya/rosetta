@@ -12,6 +12,7 @@
 # MAGIC | `gold` | consumption tables |
 # MAGIC | `meta` | profiles, LLM proposals, audit log, data-quality results |
 # MAGIC | `ai` | Unity Catalog functions used as agent tools (Phase 3) |
+# MAGIC | `governance` | functions behind the masks and row filters (Phase 5) |
 
 # COMMAND ----------
 
@@ -42,6 +43,7 @@ SCHEMAS = {
     "gold": "Consumption tables for analysts and agents",
     "meta": "Column profiles, LLM proposals, audit log and data-quality results",
     "ai": "Unity Catalog functions used as agent tools",
+    "governance": "Functions behind the masks and row filters",
 }
 for schema, comment in SCHEMAS.items():
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.{schema} COMMENT '{comment}'")

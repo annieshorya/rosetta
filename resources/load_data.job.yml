@@ -4,7 +4,7 @@ resources:
       name: rosetta-load-data
       description: >
         Writes the seeded CRM, billing and usage files to the landing volume, then refreshes the
-        medallion pipeline. Set batch to 1, then 2, then 3 to watch Auto Loader pick up new files.
+        medallion pipeline and tags any column that is new, so it is masked from the start. Set batch to 1, then 2, then 3 to watch Auto Loader pick up new files.
       parameters:
         - name: catalog
           default: ${var.catalog}
@@ -16,6 +16,8 @@ resources:
           default: full
         - name: reset
           default: "false"
+        - name: schema_drift
+          default: "false"
       tasks:
         - task_key: generate
           notebook_task:
@@ -25,3 +27,8 @@ resources:
             - task_key: generate
           pipeline_task:
             pipeline_id: ${resources.pipelines.medallion.id}
+        - task_key: tag_columns
+          depends_on:
+            - task_key: refresh_pipeline
+          notebook_task:
+            notebook_path: ../src/notebooks/apply_metadata.py

@@ -1,0 +1,63 @@
+name: schema-drift
+
+# Daily: ask Databricks whether a source has added a column nobody has approved, and open a pull request with a
+# proposed mapping and PII category if so. The same columns are only proposed once.
+#
+# Needs the DATABRICKS_HOST and DATABRICKS_TOKEN secrets, and "Allow GitHub Actions to create and approve pull
+# requests" under Settings -> Actions -> General. A pull request opened with the workflow's own token does not
+# start the ci workflow (a GitHub rule), so the last step starts it on the new branch.
+on:
+  schedule:
+    - cron: "17 20 * * *"  # early morning in Sydney
+  workflow_dispatch:
+
+concurrency: schema-drift
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Skip when secrets are missing
+        if: env.DATABRICKS_TOKEN == ''
+        run: echo "::notice::DATABRICKS_HOST and DATABRICKS_TOKEN are not set, so nothing was checked."
+
+      - uses: actions/checkout@v4
+        if: env.DATABRICKS_TOKEN != ''
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        if: env.DATABRICKS_TOKEN != ''
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        if: env.DATABRICKS_TOKEN != ''
+        run: pip install -e ".[databricks,platforms]"
+
+      - uses: databricks/setup-cli@main
+        if: env.DATABRICKS_TOKEN != ''
+
+      - name: Compare bronze with the approved mappings
+        if: env.DATABRICKS_TOKEN != ''
+        run: databricks bundle run detect_drift -t dev
+
+      - name: Open a pull request for new columns
+        if: env.DATABRICKS_TOKEN != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m rosetta.semantic export --drift --base main
+          branch=$(git branch --show-current)
+          if [ "$branch" != "main" ]; then
+            gh workflow run ci.yml --ref "$branch"
+          fi

@@ -33,6 +33,10 @@ class GeneratorConfig:
     unknown_event_type_rate: float = 0.002  # kept, but fails the event_type_accepted warning
     at_risk_rate: float = 0.05  # customers whose usage drops and who pay late (Phase 3 agent)
 
+    # Phase 5: billing starts sending a new field, billing_email, with the last batch. Off by default, and then
+    # the files are exactly the ones earlier versions wrote.
+    schema_drift: bool = False
+
     @classmethod
     def small(cls, seed: int = 42) -> GeneratorConfig:
         """A few hundred customers: fast enough for unit tests and quick pipeline runs."""
@@ -40,6 +44,8 @@ class GeneratorConfig:
 
     def to_dict(self) -> dict:
         data = asdict(self)
+        if not self.schema_drift:
+            del data["schema_drift"]
         for key, value in data.items():
             if isinstance(value, date):
                 data[key] = value.isoformat()

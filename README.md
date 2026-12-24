@@ -18,7 +18,7 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 | 2 | LLM-proposed mappings and PII tags, PR approval, Unity Catalog write-back | Done; first proposals approved in PR 2 and applied |
 | 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Done; agent evaluated on Databricks |
 | 4 | Snowflake and BigQuery targets, cross-platform parity test | Done; all three platforms give the same answers |
-| 5 | Column masks, row filters, schema drift to pull request | Planned |
+| 5 | Column masks, row filters, schema drift to pull request | Done; checked on Databricks as different users |
 | 6 | Databricks App, AI Search, Genie, dashboard | Planned |
 
 ## Architecture
@@ -163,28 +163,64 @@ once. The result is committed in [generated/](generated/), and CI fails if it is
 
 Why it is built this way: [ADR 006](docs/adr/006-one-pipeline-compiled-to-three-platforms.md).
 
+## Phase 5: masked personal data, and schema drift that opens a pull request
+
+```mermaid
+flowchart LR
+  M["approved mapping<br/>pii: email"] --> T["tag on every column<br/>pii_category = email"]
+  T --> K["catalog policy<br/>mask_email"]
+  K --> R["pii_readers: clear value<br/>everyone else: ***@example.com"]
+  S["source adds a column"] --> H["tag: unreviewed<br/>hidden completely"]
+  H --> L["LLM proposes<br/>mapping + PII"]
+  L --> PR["pull request"]
+  PR -- "human review + merge" --> M
+```
+
+**Masking.** One Unity Catalog policy per PII category masks every column with that tag, in bronze, silver and gold.
+The tags come from the approved mappings, so approving a mapping decides its mask.
+[semantic/access.yaml](semantic/access.yaml) says who sees clear values and
+[src/governance/functions.sql](src/governance/functions.sql) what everyone else sees:
+
+| Category | Shown as |
+|---|---|
+| name, address | `***` |
+| email | `***@example.com` |
+| phone | `*** *** 678` |
+| date of birth | `1987-01-01` (the year is kept) |
+| several kinds at once, or not reviewed yet | NULL |
+
+**Row filter.** Members of `rosetta_nsw_team` see only NSW customers, in every table that has the state column. The
+agent's functions follow the same rule, because policies apply to the person asking.
+
+**Schema drift.** A daily GitHub workflow compares bronze with `semantic/mappings.yaml`. A column nobody has approved is
+hidden straight away. The LLM proposes a mapping from its shapes, and the workflow opens a pull request. The same
+columns are proposed once.
+
+Why it is built this way: [ADR 007](docs/adr/007-tags-drive-masks-and-drift-is-hidden-first.md).
+
 ## Repository layout
 
 ```
 databricks.yml               Asset Bundle: variables and the dev target
 resources/                   pipeline and jobs (setup, load_data, verify, profile_and_propose, apply_metadata,
-                             agent_eval)
+                             agent_eval, detect_drift)
 src/pipelines/               Lakeflow SQL: bronze, silver_conformed, silver, quarantine, gold
 src/metadata/propose.sql     the ai_query call with structured output
 src/agent/                   tools.sql: the agent's Unity Catalog functions
-src/notebooks/               job notebooks: setup, generate, verify, profile, propose, evaluate, apply, agent
+src/governance/              functions.sql: what a masked value looks like, and the row filter
+src/notebooks/               job notebooks: setup, generate, verify, profile, propose, evaluate, protect, apply, drift, agent
 src/rosetta/agent/           LangGraph graph, tool allow-list, contact-detail guard, scoring
 src/rosetta/compiler/        Databricks SQL to Snowflake and BigQuery, loaders, parity test
 src/rosetta/generator/       seeded generator for the three source systems
-src/rosetta/semantic/        semantic model, profiler rules, prompt, proposals, scoring, apply plan, CLI
+src/rosetta/semantic/        semantic model, profiler rules, prompt, proposals, scoring, apply plan, policies, drift, CLI
 src/rosetta/normalise.py     Python mirror of the silver parsing rules, used by the tests
-semantic/                    model.yaml (people), mappings.yaml (LLM + review), prompts/, proposals/
+semantic/                    model.yaml and access.yaml (people), mappings.yaml (LLM + review), prompts/, proposals/
 eval/                        hand-labelled answer key for the proposals, questions for the agent, parity metrics
 generated/                   compiled Snowflake and BigQuery SQL (do not edit)
 tests/                       pytest: generator, silver rules, SQL, bundle, semantic model, privacy, apply
 docs/                        data README and architecture decision records
 .github/workflows/           ci, deploy (deploy + apply on main), propose-metadata (manual),
-                             parity (manual)
+                             parity (manual), schema-drift (daily)
 ```
 
 ## Run it
@@ -266,6 +302,24 @@ python -m rosetta.compiler parity
 Everything fits the BigQuery sandbox, which needs no billing account. Its tables expire after 60 days; run
 `deploy` again to rebuild them.
 
+### Phase 5: masks, row filter and schema drift
+
+`apply_metadata` creates the policies, so the deploy workflow keeps them up to date. The groups in
+`semantic/access.yaml` must be account-level groups. One that does not exist is skipped with a warning.
+
+```powershell
+databricks bundle run apply_metadata                       # governed tags, functions, policies, then the tags
+databricks bundle run load_data --params "reset=true,batch=1,schema_drift=true"
+databricks bundle run medallion --full-refresh-all         # the files were replaced, so start again
+databricks bundle run load_data --params "schema_drift=true"   # batches 2 and 3: billing now sends billing_email
+databricks bundle run detect_drift                         # hide it, compare, ask the LLM
+python -m rosetta.semantic export --drift                  # pull request (the schema-drift workflow does this)
+```
+
+To compare what two people see, run `src/notebooks/who_sees_what.py` as each of them, for example in a job with
+`run_as` set to a service principal. For the workflow, turn on "Allow GitHub Actions to create and approve pull
+requests" under Settings, Actions, General.
+
 ## Design decisions
 
 * [ADR 001](docs/adr/001-bronze-keeps-raw-text.md): bronze keeps every column as text
@@ -274,6 +328,7 @@ Everything fits the BigQuery sandbox, which needs no billing account. Its tables
 * [ADR 004](docs/adr/004-llm-proposals-approved-in-git.md): the LLM proposes, a pull request approves, CI applies
 * [ADR 005](docs/adr/005-agent-uses-governed-functions-only.md): the agent uses governed functions only
 * [ADR 006](docs/adr/006-one-pipeline-compiled-to-three-platforms.md): one pipeline, compiled to three platforms
+* [ADR 007](docs/adr/007-tags-drive-masks-and-drift-is-hidden-first.md): tags drive the masks, and a new column is hidden until approved
 
 ## Results
 
@@ -408,3 +463,29 @@ BigQuery sandbox. On Snowflake and BigQuery every table also matched the truth f
 
 The full test compares 10 metrics and 47 values, including revenue for each of 11 months and quarantined rows for
 each rule. All 47 agree.
+
+### Phase 5: one query, three people
+
+24 December 2026, Databricks Free Edition. `src/notebooks/who_sees_what.py` ran as a service account with read access to
+`gold.customer_360`, and only its group changed between runs.
+
+| Group | Names, emails, phones, birth dates | Customers | High-risk customers from the agent's list function |
+|---|---|---:|---:|
+| none | masked | 5,000 | 130 |
+| `rosetta_nsw_team` | masked | 1,696 (NSW only) | 130 |
+| `pii_readers` | clear | 5,000 | 130 |
+
+* **The row filter has a gap.** `list_at_risk_customers` still counts every state for the NSW team, because
+  `gold.customer_risk` has no state column. Opening one customer's summary is filtered.
+* **Masking changed no results.** After a full refresh with the policies on, `rosetta-verify` passed and all Databricks
+  parity metrics were identical to the saved ones. Snowflake and BigQuery were not run again.
+* **The agent** was checked with 3 questions, not the full 25: expected values and tools were right in 3 of 3, and the
+  judge marked 2 of 3 correct. The one it marked down was not reviewed.
+
+**Schema drift, live.** Batch 3 of the billing files arrived with a new column, `billing_email`. The pipeline kept
+running, 1,822 of 6,095 accounts had a value, the column was hidden by the same job that loaded it, and
+`detect_drift` found that column and no other. The LLM proposed `customer.email` and PII category `email`, which is
+right. Its first answer was broken JSON with no description, which is why the job now asks a second time.
+
+Not tested yet: the scheduled GitHub workflow opening the pull request by itself. A workflow can only run once it is on
+`main`. The same export command was run by hand up to the point of opening one.

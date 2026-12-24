@@ -15,6 +15,10 @@
 #   databricks bundle run agent_eval --params "max_questions=3"   # pilot: functions, agent, 3 questions
 #   databricks bundle run agent_eval                              # all 25 questions
 #
+# Phase 5 (masking and schema drift):
+#   databricks bundle run apply_metadata        # also creates the masking and row-filter policies
+#   databricks bundle run detect_drift          # hide unapproved columns and ask the LLM about them
+#
 # The workspace comes from your Databricks CLI login (`databricks auth login`) locally,
 # and from the DATABRICKS_HOST / DATABRICKS_TOKEN secrets in GitHub Actions.
 

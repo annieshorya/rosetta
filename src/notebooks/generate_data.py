@@ -11,12 +11,14 @@
 # MAGIC | `seed` | same seed, same files, on any machine |
 # MAGIC | `batch` | `all`, or one batch number to load incrementally (1, then 2, then 3) |
 # MAGIC | `size` | `full` (about 5,000 customers) or `small` (200, for quick tests) |
+# MAGIC | `schema_drift` | `true` makes billing send a new field, `billing_email`, from the last batch on |
 # MAGIC | `reset` | `true` deletes the landed files first. Then run a **full refresh** of the pipeline. |
 
 # COMMAND ----------
 
 import os
 import sys
+from dataclasses import replace
 
 # This notebook's folder is the working directory; the rosetta package is one level up, in src/.
 sys.path.insert(0, os.path.abspath(".."))
@@ -30,6 +32,7 @@ dbutils.widgets.text("seed", "42")
 dbutils.widgets.text("batch", "all")
 dbutils.widgets.text("size", "full")
 dbutils.widgets.text("reset", "false")
+dbutils.widgets.text("schema_drift", "false")
 
 catalog = dbutils.widgets.get("catalog").strip()
 seed = int(dbutils.widgets.get("seed"))
@@ -38,6 +41,7 @@ reset = dbutils.widgets.get("reset").strip().lower() == "true"
 landing = f"/Volumes/{catalog}/landing/raw_files"
 
 config = GeneratorConfig.small(seed=seed) if size == "small" else GeneratorConfig(seed=seed)
+config = replace(config, schema_drift=dbutils.widgets.get("schema_drift").strip().lower() == "true")
 batches = parse_batches(dbutils.widgets.get("batch"), config.n_batches)
 
 # COMMAND ----------

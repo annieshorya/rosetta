@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from rosetta.generator import GeneratorConfig, generate, parse_batches, write_dataset
@@ -19,10 +20,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", choices=("full", "small"), default="full")
     parser.add_argument("--batch", default="all", help="'all', or batch numbers such as 1 or 1,2")
     parser.add_argument("--overwrite", action="store_true", help="replace files that differ")
+    parser.add_argument("--schema-drift", action="store_true", help="billing adds a field in the last batch")
     args = parser.parse_args(argv)
 
     config = GeneratorConfig.small(seed=args.seed) if args.size == "small" else GeneratorConfig(seed=args.seed)
-    dataset = generate(config)
+    dataset = generate(replace(config, schema_drift=args.schema_drift))
     result = write_dataset(dataset, args.out, parse_batches(args.batch, config.n_batches), args.overwrite)
 
     for item in result["files"]:

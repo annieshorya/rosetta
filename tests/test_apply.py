@@ -64,9 +64,10 @@ def test_every_column_is_classified_once_every_source_column_is_approved():
     assert all(k in d.comments for k in gold), "every gold column needs a description"
 
 
-def test_before_any_approval_nothing_is_guessed():
+def test_before_any_approval_nothing_is_guessed_and_everything_is_hidden():
     d = desired_state(parse(model_doc(), None), COLUMNS)
-    assert d.column_tags[("bronze.crm_customers_raw", "email")] == {}
+    assert d.column_tags[("bronze.crm_customers_raw", "email")] == {"pii_category": "unreviewed"}
+    assert d.column_tags[("silver.customer", "email")]["pii_category"] == "unreviewed"
     assert "pii" not in d.column_tags[("silver.customer", "email")]
     assert ("silver.customer", "email") in d.unclassified
     assert d.column_tags[("silver.customer", "customer_key")]["pii"] == "false"  # set in model.yaml

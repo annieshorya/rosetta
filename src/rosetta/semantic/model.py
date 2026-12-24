@@ -16,6 +16,7 @@ PII_CATEGORIES = ("none", "name", "email", "phone", "dob", "address", "multiple"
 PROPOSABLE_PII = ("none", "name", "email", "phone", "dob", "address")  # what the LLM may answer
 UNMAPPED = "unmapped"
 PENDING = "pending"
+UNREVIEWED = "unreviewed"  # pii_category tag of a column nobody has classified yet; masked completely
 NO_DESCRIPTION = "(no description proposed)"  # placeholder the exporter writes; validation refuses it
 
 NAME = re.compile(r"^_?[a-z][a-z0-9_]*$")

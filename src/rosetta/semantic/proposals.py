@@ -16,6 +16,12 @@ RESPONSE_FORMAT = (
     "confidence:DOUBLE, rationale:STRING>>"
 )
 
+# Added to the prompt when an answer came back incomplete. At temperature 0 the same prompt gives the same answer.
+ASK_AGAIN = (
+    "\n\nAnswer with all five fields filled in: target, description, pii_category, confidence and rationale. "
+    "pii_category is one word."
+)
+
 MAPPINGS_HEADER = """\
 # Source column mappings, proposed by an LLM and approved in pull requests.
 #
@@ -23,6 +29,14 @@ MAPPINGS_HEADER = """\
 # To correct a proposal, edit maps_to, description or pii. To reject a mapping, set maps_to: unmapped.
 # The `proposed` block keeps the model's original answer, so review changes can be counted.
 """
+
+
+def better_answer(first: dict, second: dict) -> dict:
+    """Keep the second answer only when it has fewer problems, and tell the reviewer the model was asked twice."""
+    if len(second["problems"]) >= len(first["problems"]):
+        return first
+    note = "the first answer was incomplete, so the model was asked twice"
+    return {**second, "problems": [*second["problems"], note]}
 
 
 def parse_response(raw: str | None, targets: set[str]) -> dict:
