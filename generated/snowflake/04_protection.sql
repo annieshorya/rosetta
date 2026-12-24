@@ -68,7 +68,7 @@ ALTER TABLE bronze.crm_customers_raw MODIFY COLUMN suburb SET TAG governance.app
 
 ALTER TABLE bronze.crm_customers_raw MODIFY COLUMN postcode SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'address';
 
-ALTER TABLE bronze.billing_accounts_raw MODIFY COLUMN billing_email SET TAG governance.pii_category = 'email';
+ALTER TABLE bronze.billing_accounts_raw MODIFY COLUMN billing_email SET TAG governance.approved_in = 'pr-7', governance.pii_category = 'email';
 
 ALTER TABLE bronze.billing_accounts_raw MODIFY COLUMN msisdn SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'phone';
 
@@ -78,7 +78,7 @@ ALTER TABLE silver.customer_conformed MODIFY COLUMN first_name SET TAG governanc
 
 ALTER TABLE silver.customer_conformed MODIFY COLUMN last_name SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'name';
 
-ALTER TABLE silver.customer_conformed MODIFY COLUMN email SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'email';
+ALTER TABLE silver.customer_conformed MODIFY COLUMN email SET TAG governance.approved_in = 'pr-2,pr-7', governance.pii_category = 'email';
 
 ALTER TABLE silver.customer_conformed MODIFY COLUMN mobile SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'phone';
 
@@ -100,7 +100,7 @@ ALTER TABLE silver.customer MODIFY COLUMN first_name SET TAG governance.approved
 
 ALTER TABLE silver.customer MODIFY COLUMN last_name SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'name';
 
-ALTER TABLE silver.customer MODIFY COLUMN email SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'email';
+ALTER TABLE silver.customer MODIFY COLUMN email SET TAG governance.approved_in = 'pr-2,pr-7', governance.pii_category = 'email';
 
 ALTER TABLE silver.customer MODIFY COLUMN mobile SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'phone';
 
@@ -120,7 +120,7 @@ ALTER TABLE gold.customer_360 MODIFY COLUMN first_name SET TAG governance.approv
 
 ALTER TABLE gold.customer_360 MODIFY COLUMN last_name SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'name';
 
-ALTER TABLE gold.customer_360 MODIFY COLUMN email SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'email';
+ALTER TABLE gold.customer_360 MODIFY COLUMN email SET TAG governance.approved_in = 'pr-2,pr-7', governance.pii_category = 'email';
 
 ALTER TABLE gold.customer_360 MODIFY COLUMN mobile SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'phone';
 
