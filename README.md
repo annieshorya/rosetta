@@ -463,3 +463,29 @@ BigQuery sandbox. On Snowflake and BigQuery every table also matched the truth f
 
 The full test compares 10 metrics and 47 values, including revenue for each of 11 months and quarantined rows for
 each rule. All 47 agree.
+
+### Phase 5: one query, three people
+
+24 December 2026, Databricks Free Edition. `src/notebooks/who_sees_what.py` ran as a service account with read access to
+`gold.customer_360`, and only its group changed between runs.
+
+| Group | Names, emails, phones, birth dates | Customers | High-risk customers from the agent's list function |
+|---|---|---:|---:|
+| none | masked | 5,000 | 130 |
+| `rosetta_nsw_team` | masked | 1,696 (NSW only) | 130 |
+| `pii_readers` | clear | 5,000 | 130 |
+
+* **The row filter has a gap.** `list_at_risk_customers` still counts every state for the NSW team, because
+  `gold.customer_risk` has no state column. Opening one customer's summary is filtered.
+* **Masking changed no results.** After a full refresh with the policies on, `rosetta-verify` passed and all Databricks
+  parity metrics were identical to the saved ones. Snowflake and BigQuery were not run again.
+* **The agent** was checked with 3 questions, not the full 25: expected values and tools were right in 3 of 3, and the
+  judge marked 2 of 3 correct. The one it marked down was not reviewed.
+
+**Schema drift, live.** Batch 3 of the billing files arrived with a new column, `billing_email`. The pipeline kept
+running, 1,822 of 6,095 accounts had a value, the column was hidden by the same job that loaded it, and
+`detect_drift` found that column and no other. The LLM proposed `customer.email` and PII category `email`, which is
+right. Its first answer was broken JSON with no description, which is why the job now asks a second time.
+
+Not tested yet: the scheduled GitHub workflow opening the pull request by itself. A workflow can only run once it is on
+`main`. The same export command was run by hand up to the point of opening one.

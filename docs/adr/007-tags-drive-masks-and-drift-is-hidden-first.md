@@ -25,6 +25,9 @@ of email addresses is readable.
 * **Drift ends in the Phase 2 approval flow.** The check compares column names with `mappings.yaml`, the LLM
   proposes a mapping from the column's shapes, and a pull request asks a person. GitHub Actions runs it daily,
   because a Free Edition workspace cannot reach GitHub.
+* **An incomplete answer is asked for once more.** Llama 3.3 sometimes breaks the JSON and leaves fields out, and a
+  mapping without a description fails the checks. The pull request says when this happened. The full Phase 2 run
+  does not ask again, because its scores should show the model as it is.
 * **The branch name is a hash of the new columns,** so the same columns are proposed once, not every day.
 
 ## Consequences

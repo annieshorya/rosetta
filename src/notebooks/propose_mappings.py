@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.abspath(".."))
 
 from rosetta.semantic import load
 from rosetta.semantic.prompt import build_prompt, read_template
-from rosetta.semantic.proposals import RESPONSE_FORMAT, parse_response
+from rosetta.semantic.proposals import ASK_AGAIN, RESPONSE_FORMAT, better_answer, parse_response
 from rosetta.semantic.tables import ensure_meta_tables
 
 # COMMAND ----------
@@ -31,10 +31,12 @@ dbutils.widgets.text("catalog", "rosetta")
 dbutils.widgets.text("run_id", "manual")
 dbutils.widgets.text("llm_endpoint", "databricks-meta-llama-3-3-70b-instruct")
 dbutils.widgets.text("prompt_version", "v1")
+dbutils.widgets.text("scope", "all")  # unmapped in the detect_drift job
 catalog = dbutils.widgets.get("catalog").strip()
 run_id = dbutils.widgets.get("run_id").strip() or "manual"
 endpoint = dbutils.widgets.get("llm_endpoint").strip()
 prompt_version = dbutils.widgets.get("prompt_version").strip()
+scope = dbutils.widgets.get("scope").strip()
 for value in (catalog, run_id, endpoint, prompt_version):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", value):
         raise ValueError(f"Expected letters, digits, _, . or -, got {value!r}")
@@ -58,25 +60,48 @@ for r in profiles:
     requests.append((run_id, r.table_name, r.column_name, prompt))
 
 request_schema = "run_id STRING, table_name STRING, column_name STRING, prompt STRING"
-spark.createDataFrame(requests, request_schema).createOrReplaceTempView("proposal_requests")
 with open(os.path.abspath("../metadata/propose.sql"), encoding="utf-8") as handle:
     sql = handle.read().format(endpoint=endpoint, response_format=RESPONSE_FORMAT)
-answers = spark.sql(sql).collect()
+
+
+def ask(batch):
+    spark.createDataFrame(batch, request_schema).createOrReplaceTempView("proposal_requests")
+    return spark.sql(sql).collect()
+
+
+def raw_answer(a):
+    return a.response if isinstance(a.response, str) or a.response is None else json.dumps(a.response.asDict(True))
+
+
+answers = ask(requests)
 
 # COMMAND ----------
 
 targets = set(model.targets())
 now = datetime.now(timezone.utc)
 rows = []
-for a in answers:
-    raw = a.response if isinstance(a.response, str) or a.response is None else json.dumps(a.response.asDict(True))
-    p = parse_response(raw, targets)
+parsed = {
+    (a.table_name, a.column_name): (a.prompt, raw_answer(a), parse_response(raw_answer(a), targets)) for a in answers
+}
+
+# A drift pull request should be ready to review, so an incomplete answer is asked for once more. The full run
+# keeps the first answer, because meta.proposal_eval scores the model as it is.
+if scope == "unmapped":
+    again = [(run_id, t, c, prompt + ASK_AGAIN) for (t, c), (prompt, _, p) in parsed.items() if p["problems"]]
+    for a in ask(again) if again else []:
+        key = (a.table_name, a.column_name)
+        first = parsed[key][2]
+        best = better_answer(first, parse_response(raw_answer(a), targets))
+        if best is not first:
+            parsed[key] = (a.prompt, raw_answer(a), best)
+
+for (table_name, column_name), (prompt, raw, p) in parsed.items():
     rows.append(
         (
-            run_id, a.table_name, a.column_name,
+            run_id, table_name, column_name,
             p["target"], p["target_raw"], p["description"], p["pii_category"],
             p["confidence"], p["rationale"], p["problems"],
-            endpoint, prompt_version, a.prompt, raw, now,
+            endpoint, prompt_version, prompt, raw, now,
         )
     )
 
