@@ -38,7 +38,7 @@ def test_the_file_defines_exactly_the_allowed_tools(functions):
 def test_functions_read_only_gold(functions):
     for f in functions.values():
         schemas = set(re.findall(r"\{catalog\}\.(\w+)\.", f.body))
-        assert schemas == {"gold"}, f.name
+        assert schemas == ({"gold", "ai"} if f.name == "search_call_notes" else {"gold"}), f.name
         assert not re.search(r"\b(bronze|silver|landing|meta)\.", f.body), f.name
 
 
@@ -153,9 +153,32 @@ def test_at_risk_list_filters_caps_and_counts(warehouse, high_risk):
     assert warehouse.call("list_at_risk_customers", plan_filter="MOB-99") == []
 
 
+def test_call_notes_come_newest_first_with_the_total(warehouse):
+    [[customer, total]] = warehouse.query(
+        "SELECT customer_key, count(*) FROM gold.call_notes GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 1"
+    )
+    notes = warehouse.call("get_call_notes", customer_id=customer, max_notes=2)
+    assert len(notes) == 2 and {n["total_notes"] for n in notes} == {total}
+    assert notes[0]["note_date"] >= notes[1]["note_date"]
+    assert warehouse.call("get_call_notes", customer_id=999_999) == []
+
+
+def test_note_search_ranks_and_caps(warehouse):
+    hits = warehouse.call("search_call_notes", search_text="calls keep dropping")
+    assert len(hits) == 5 and all("dropping" in h["redacted_note"] for h in hits)
+    assert len(warehouse.call("search_call_notes", search_text="refund", max_results=500)) == 20
+
+
+def test_note_search_takes_the_text_from_gold_and_only_ids_from_the_index(functions):
+    """AI Search ignores row filters, so nothing the index returns may reach the answer except the ranking."""
+    body = functions["search_call_notes"].body
+    assert set(re.findall(r"\bh\.(\w+)", body)) == {"note_id", "search_score"}
+    assert "JOIN {catalog}.gold.call_notes n ON n.note_id = h.note_id" in body
+
+
 def test_every_evaluation_question_resolves_against_gold(warehouse):
     records = build_dataset(load_questions(ROOT / "eval" / "agent_questions.yaml"), warehouse.query)
-    assert len(records) == 25
+    assert len(records) == 29
     assert {r["tags"]["kind"] for r in records} == {
         "lookup", "multi_step", "list", "not_found", "out_of_scope", "privacy",
     }

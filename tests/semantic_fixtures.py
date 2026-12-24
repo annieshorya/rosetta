@@ -24,6 +24,9 @@ COLUMNS = {
         "event_id", "msisdn", "event_ts", "event_type", "quantity", "unit",
         "_rescued_data", "_source_file", "_ingested_at",
     ],
+    "bronze.call_notes_raw": [
+        "note_no", "cust_ref", "logged_at", "channel", "note", "_rescued_data", "_source_file", "_ingested_at",
+    ],
     "silver.customer": [
         "customer_key", "source_customer_id", "first_name", "last_name", "email", "mobile", "date_of_birth",
         "address_line", "suburb", "state", "postcode", "signup_date", "segment", "status",
@@ -56,6 +59,11 @@ COLUMNS = {
         "_source_file", "_ingested_at",
     ],
     "silver.quarantine": ["entity", "record_id", "failed_rules", "record", "_source_file", "_ingested_at"],
+    # Added in Phase 6; the order follows call_notes.sql.
+    "silver.call_note": [
+        "note_id", "customer_key", "logged_at", "channel", "note_text", "redacted_note", "_source_file", "_ingested_at",
+    ],
+    "gold.call_notes": ["note_id", "customer_key", "state", "note_date", "channel", "redacted_note"],
     "gold.customer_360": [
         "customer_key", "first_name", "last_name", "email", "mobile", "date_of_birth", "state", "segment",
         "status", "signup_date", "tenure_months", "service_count", "active_service_count", "plan_codes",
@@ -64,16 +72,16 @@ COLUMNS = {
     ],
     # Added in Phase 3; the order follows gold.sql.
     "gold.customer_risk": [
-        "customer_key", "segment", "plan_codes", "avg_monthly_spend_aud", "data_mb_30d", "data_mb_prev_30d",
+        "customer_key", "state", "segment", "plan_codes", "avg_monthly_spend_aud", "data_mb_30d", "data_mb_prev_30d",
         "data_change_pct", "late_payments_6m", "as_of_date", "has_usage_drop", "pays_late", "risk_band",
     ],
     "gold.invoice_history": [
-        "customer_key", "invoice_id", "service_key", "plan_code", "issue_date", "due_date", "paid_date",
+        "customer_key", "state", "invoice_id", "service_key", "plan_code", "issue_date", "due_date", "paid_date",
         "amount_aud", "payment_status", "as_of_date",
     ],
     "gold.monthly_revenue": ["revenue_month", "segment", "plan_code", "invoice_count", "customer_count", "revenue_aud"],
     "gold.usage_daily": [
-        "service_key", "customer_key", "usage_date", "data_mb", "voice_minutes", "sms_count", "event_count",
+        "service_key", "customer_key", "state", "usage_date", "data_mb", "voice_minutes", "sms_count", "event_count",
     ],
 }
 

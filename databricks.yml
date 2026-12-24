@@ -13,11 +13,15 @@
 #
 # Phase 3 (the churn agent; refresh the pipeline first so its gold tables exist):
 #   databricks bundle run agent_eval --params "max_questions=3"   # pilot: functions, agent, 3 questions
-#   databricks bundle run agent_eval                              # all 25 questions
+#   databricks bundle run agent_eval                              # all questions
 #
 # Phase 5 (masking and schema drift):
 #   databricks bundle run apply_metadata        # also creates the masking and row-filter policies
 #   databricks bundle run detect_drift          # hide unapproved columns and ask the LLM about them
+#
+# Phase 6 (search, app, Genie space and dashboard):
+#   databricks bundle run search_index          # after load_data: AI Search index and the agent's functions
+#   databricks bundle run churn_assistant       # start the chat page (Free Edition stops it after 24 hours)
 #
 # The workspace comes from your Databricks CLI login (`databricks auth login`) locally,
 # and from the DATABRICKS_HOST / DATABRICKS_TOKEN secrets in GitHub Actions.
@@ -47,6 +51,14 @@ variables:
   judge_endpoint:
     description: Workspace-hosted model that judges the agent's answers in the evaluation.
     default: databricks-meta-llama-3-3-70b-instruct
+
+  embedding_endpoint:
+    description: Workspace-hosted model that turns call notes into vectors for AI Search.
+    default: databricks-gte-large-en
+  warehouse_id:
+    description: SQL warehouse for the app, the dashboard and the Genie space.
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 targets:
   dev:

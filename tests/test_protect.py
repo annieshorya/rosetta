@@ -99,7 +99,10 @@ def test_a_new_source_column_is_hidden_until_it_is_reviewed():
 def test_the_state_column_is_tagged_wherever_customers_are_listed():
     tags = desired_state(MODEL, COLUMNS, ACCESS.scope_of()).column_tags
     scoped = {table for (table, _), t in tags.items() if t.get("row_scope") == "state"}
-    assert scoped == {"bronze.crm_customers_raw", "silver.customer_conformed", "silver.customer", "gold.customer_360"}
+    assert {"bronze.crm_customers_raw", "silver.customer_conformed", "silver.customer"} <= scoped
+    # Every gold table about single customers, or the row filter would not apply to it.
+    per_customer = {t for t, columns in COLUMNS.items() if t.startswith("gold.") and "customer_key" in columns}
+    assert {t for t in scoped if t.startswith("gold.")} == per_customer
 
 
 def test_the_pipeline_owner_is_exempt_from_every_policy():

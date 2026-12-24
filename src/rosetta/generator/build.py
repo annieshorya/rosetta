@@ -9,6 +9,7 @@ changing one feed later does not change the others.
 from __future__ import annotations
 
 import random
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
@@ -17,6 +18,7 @@ from typing import TypeVar
 from rosetta import __version__
 from rosetta.generator import reference as ref
 from rosetta.generator.config import GeneratorConfig, problem_count
+from rosetta.generator.notes import build_notes
 
 T = TypeVar("T")
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -594,7 +596,7 @@ def build_usage(config: GeneratorConfig, services: list[Service], at_risk: set[i
 
 
 def generate(config: GeneratorConfig | None = None) -> Dataset:
-    """Build all four feeds and the truth file for one config."""
+    """Build every feed and the truth file for one config."""
     config = config or GeneratorConfig()
     people = build_people(config)
     services = build_services(config, people)
@@ -605,6 +607,7 @@ def generate(config: GeneratorConfig | None = None) -> Dataset:
     drifted = add_billing_email(config, services, people, accounts) if config.schema_drift else 0
     invoices, invoice_truth = build_invoices(config, services, at_risk)
     usage, usage_truth = build_usage(config, services, at_risk)
+    notes, notes_truth = build_notes(config, people, at_risk, Rng(config.seed, "notes"), sys.modules[__name__])
 
     feeds = {
         "crm_customers": crm,
@@ -612,6 +615,9 @@ def generate(config: GeneratorConfig | None = None) -> Dataset:
         "billing_invoices": invoices,
         "usage_events": usage,
     }
+    # Kept out of `expected`: the notes exist on Databricks only, and Snowflake and BigQuery check that block too.
+    counted = dict(feeds)
+    feeds["call_notes"] = notes
     duplicates = len(crm_truth["rekeyed_duplicates"]) + len(crm_truth["redelivered_cust_ids"])
     truth = {
         "generator_version": __version__,
@@ -624,8 +630,9 @@ def generate(config: GeneratorConfig | None = None) -> Dataset:
         },
         "invoices": invoice_truth,
         "usage": usage_truth,
+        "call_notes": notes_truth,
         "expected": {
-            "bronze_rows": {f"{name}_raw": len(rows) for name, rows in feeds.items()},
+            "bronze_rows": {f"{name}_raw": len(rows) for name, rows in counted.items()},
             "silver_rows": {
                 "customer_conformed": len(crm),
                 "customer": config.n_customers,

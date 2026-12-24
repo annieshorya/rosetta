@@ -1,6 +1,6 @@
 """Read src/agent/tools.sql, the Unity Catalog functions the agent may call.
 
-The allow-list lives here: the agent is built from these four names, not from whatever is in the
+The allow-list lives here: the agent is built from these names, not from whatever is in the
 `ai` schema, so a function added there later does not become a tool by accident.
 """
 
@@ -9,7 +9,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-TOOL_NAMES = ("get_customer_summary", "get_billing_history", "get_usage_trend", "list_at_risk_customers")
+TOOL_NAMES = (
+    "get_customer_summary", "get_billing_history", "get_usage_trend", "list_at_risk_customers",
+    "get_call_notes", "search_call_notes",
+)  # fmt: skip
+SEARCH_INDEX = "call_note_index"  # schema ai; built by src/notebooks/build_search_index.py
 
 FUNCTION = re.compile(
     r"CREATE OR REPLACE FUNCTION \{catalog\}\.ai\.(?P<name>\w+)\(\n(?P<params>.*?)\n\)\n"

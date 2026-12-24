@@ -22,3 +22,5 @@ resources:
             path: ../src/pipelines/quarantine.sql
         - file:
             path: ../src/pipelines/gold.sql
+        - file:
+            path: ../src/pipelines/call_notes.sql

@@ -25,6 +25,9 @@ MATERIALIZED_VIEW = re.compile(
 )
 
 
+VECTOR_SEARCH = re.compile(r"vector_search\(index => '[^']+', query_text => (\w+), num_results => 100\)")
+
+
 def to_duckdb(sql: str) -> str:
     return sqlglot.transpile(sql, read="databricks", write="duckdb")[0]
 
@@ -97,6 +100,7 @@ def _silver(feeds: dict[str, list[dict]]) -> dict[str, tuple[str, list[tuple]]]:
 class LocalWarehouse:
     def __init__(self, feeds: dict[str, list[dict]], folder: Path) -> None:
         self.db = duckdb.connect()
+        self.folder = folder
         self.db.execute("CREATE SCHEMA silver; CREATE SCHEMA gold; CREATE SCHEMA ai")
         for table, (columns, rows) in _silver(feeds).items():
             path = folder / f"{table}.csv"
@@ -109,13 +113,38 @@ class LocalWarehouse:
         for name, body in MATERIALIZED_VIEW.findall(gold):
             self.db.execute(f"CREATE TABLE {name} AS {to_duckdb(body)}")
             self.gold_tables.append(name)
+        self._call_notes(feeds)
         self.functions = {
             f.name: f for f in parse_functions((ROOT / "src" / "agent" / "tools.sql").read_text(encoding="utf-8"))
         }
         for f in self.functions.values():
             params = ", ".join(p.name + (f" := {p.default}" if p.default else "") for p in f.params)
-            body = to_duckdb(f.body.replace("{catalog}.", ""))
+            body = to_duckdb(VECTOR_SEARCH.sub(r"ai.word_search(\1)", f.body.replace("{catalog}.", "")))
             self.db.execute(f"CREATE MACRO ai.{f.name}({params}) AS TABLE {body}")
+
+    def _call_notes(self, feeds: dict[str, list[dict]]) -> None:
+        """gold.call_notes, redacted by the Python mirror, and a simple word count in place of AI Search."""
+        found = self.db.execute("SELECT customer_key, first_name, last_name, state FROM silver.customer").fetchall()
+        people = {key: (first, last, state) for key, first, last, state in found}
+        address = {n.customer_key(r["cust_id"]): r["address_line"] for r in reversed(feeds["crm_customers"])}
+        path = self.folder / "call_notes.csv"
+        with open(path, "w", newline="", encoding="utf-8") as handle:
+            for r in feeds["call_notes"]:
+                key = n.customer_key(r["cust_ref"])
+                first, last, state = people[key]
+                day = n.parse_timestamp(r["logged_at"]).date()
+                note = n.redact_note(r["note"], first, last, address[key])
+                csv.writer(handle).writerow((r["note_no"], key, state, day, r["channel"], note))
+        self.db.execute(
+            "CREATE TABLE gold.call_notes "
+            "(note_id TEXT, customer_key BIGINT, state TEXT, note_date DATE, channel TEXT, redacted_note TEXT)"
+        )
+        self.db.execute(f"COPY gold.call_notes FROM '{path.as_posix()}' (HEADER false)")
+        self.db.execute(
+            "CREATE MACRO ai.word_search(words) AS TABLE SELECT note_id, len(list_filter("
+            "string_split(lower(words), ' '), lambda w: contains(lower(redacted_note), w))) AS search_score "
+            "FROM gold.call_notes ORDER BY search_score DESC, note_id LIMIT 100"
+        )
 
     def query(self, sql: str) -> list[tuple]:
         """Rows of a Databricks SQL query."""

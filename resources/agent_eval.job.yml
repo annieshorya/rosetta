@@ -5,7 +5,8 @@ resources:
       description: >
         Creates the agent's Unity Catalog functions, asks the churn agent every question in
         eval/agent_questions.yaml, scores the answers with MLflow and writes a summary to
-        meta.agent_eval. Needs gold.customer_risk and gold.invoice_history, so refresh the pipeline first.
+        meta.agent_eval. Needs the gold tables and the AI Search index, so refresh the pipeline and run
+        search_index first.
         Set max_questions to 3 for a quick pilot before a full run.
       parameters:
         - name: catalog
@@ -17,7 +18,7 @@ resources:
         - name: judge_endpoint
           default: ${var.judge_endpoint}
         - name: prompt_version
-          default: v1
+          default: v2
         - name: max_questions
           default: "0"
       tasks:

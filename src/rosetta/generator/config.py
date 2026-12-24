@@ -33,6 +33,10 @@ class GeneratorConfig:
     unknown_event_type_rate: float = 0.002  # kept, but fails the event_type_accepted warning
     at_risk_rate: float = 0.05  # customers whose usage drops and who pay late (Phase 3 agent)
 
+    # Phase 6: notes typed after a call, for AI Search. Some repeat the customer's personal details.
+    notes_per_customer: float = 0.4
+    personal_note_rate: float = 0.35
+
     # Phase 5: billing starts sending a new field, billing_email, with the last batch. Off by default, and then
     # the files are exactly the ones earlier versions wrote.
     schema_drift: bool = False

@@ -9,7 +9,7 @@ from semantic_fixtures import COLUMNS, answer_key_doc, model_doc, perfect_mappin
 
 def test_model_yaml_is_valid_on_its_own():
     model = repo_model()
-    assert set(model.entities) == {"customer", "service", "invoice", "usage_event"}
+    assert set(model.entities) == {"customer", "service", "invoice", "usage_event", "call_note"}
     assert set(model.sources) == {t for t in COLUMNS if t.startswith("bronze.")}
 
 
@@ -26,6 +26,7 @@ def test_answer_key_covers_exactly_the_generated_source_columns(small):
         "bronze.billing_accounts_raw": "billing_accounts",
         "bronze.billing_invoices_raw": "billing_invoices",
         "bronze.usage_events_raw": "usage_events",
+        "bronze.call_notes_raw": "call_notes",
     }
     for table, feed in feeds.items():
         assert set(key[table]) == set(small.feeds[feed][0]), table

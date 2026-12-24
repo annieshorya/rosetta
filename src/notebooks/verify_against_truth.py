@@ -9,6 +9,7 @@
 # MAGIC * silver has exactly the real records, and gold has one row per real customer
 # MAGIC * each quarantine rule caught exactly the rows injected for it
 # MAGIC * nothing disappeared: for each entity, conformed rows = silver rows + quarantine rows
+# MAGIC * every call note arrived, and none still holds its customer's own details after redaction
 # MAGIC
 # MAGIC It also creates `meta.dq_results`, a view of expectation results from the pipeline event log.
 # MAGIC Run it after loading **all** batches. The job fails if any check fails.
@@ -77,6 +78,36 @@ for entity, conformed, final in [
         rows(f"silver.{final}") + quarantined_by_entity.get(entity, 0),
         rows(f"silver.{conformed}"),
     )
+
+# COMMAND ----------
+
+# Call notes. Run this as a pii_reader: anyone else sees masked names, and then the last check could not fail.
+# The check on the typed text guards against that, because it only passes if the details are readable.
+notes = truth["call_notes"]
+for table in ("bronze.call_notes_raw", "silver.call_note", "gold.call_notes"):
+    check(f"{table} rows", rows(table), notes["rows"])
+
+
+def notes_with_own_details(text):
+    """Notes that hold their customer's own name, email, mobile, date of birth or address."""
+    return spark.sql(
+        f"""
+        SELECT count(*) AS n
+        FROM {catalog}.silver.call_note n
+        JOIN {catalog}.silver.customer c ON c.customer_key = n.customer_key
+        WHERE {text} IS NULL
+          OR lower({text}) RLIKE concat(r'\\b\\Q', lower(c.first_name), r'\\E\\b')
+          OR lower({text}) RLIKE concat(r'\\b\\Q', lower(c.last_name), r'\\E\\b')
+          OR contains(lower({text}), lower(c.email))
+          OR contains(lower({text}), lower(c.address_line))
+          OR contains({text}, date_format(c.date_of_birth, 'dd/MM/yyyy'))
+          OR contains(regexp_replace({text}, '[^0-9]', ''), right(c.mobile, 9))
+        """
+    ).collect()[0].n
+
+
+check("notes with personal details, as typed", notes_with_own_details("n.note_text"), notes["rows_with_personal_data"])
+check("notes with personal details, redacted", notes_with_own_details("n.redacted_note"), 0)
 
 # COMMAND ----------
 

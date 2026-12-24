@@ -7,6 +7,8 @@
 # pii is the category a careful data steward would give. Judgement calls:
 #   - suburb and postcode are part of a postal address, so they are `address`; state alone is not PII.
 #   - ids (cust_id, client_ref, account_no) are pseudonymous keys, not personal data in themselves.
+#   - a call note is free text that can hold several kinds of personal data, so it is `multiple`. The model cannot
+#     answer that: any PII category it gives counts as flagged, but not as the exact category.
 # Used only to score raw proposals; it is never shown to the model.
 version: 1
 columns:
@@ -47,3 +49,9 @@ columns:
     event_type: {maps_to: [usage_event.event_type], pii: none}
     quantity: {maps_to: [usage_event.quantity], pii: none}
     unit: {maps_to: [usage_event.unit], pii: none}
+  bronze.call_notes_raw:
+    note_no: {maps_to: [call_note.note_id], pii: none}
+    cust_ref: {maps_to: [call_note.customer_key, customer.customer_key], pii: none}
+    logged_at: {maps_to: [call_note.logged_at], pii: none}
+    channel: {maps_to: [call_note.channel], pii: none}
+    note: {maps_to: [call_note.note_text], pii: multiple}
