@@ -68,6 +68,8 @@ ALTER TABLE bronze.crm_customers_raw MODIFY COLUMN suburb SET TAG governance.app
 
 ALTER TABLE bronze.crm_customers_raw MODIFY COLUMN postcode SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'address';
 
+ALTER TABLE bronze.billing_accounts_raw MODIFY COLUMN billing_email SET TAG governance.pii_category = 'email';
+
 ALTER TABLE bronze.billing_accounts_raw MODIFY COLUMN msisdn SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'phone';
 
 ALTER TABLE bronze.usage_events_raw MODIFY COLUMN msisdn SET TAG governance.approved_in = 'pr-2', governance.pii_category = 'phone';

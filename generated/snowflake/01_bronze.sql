@@ -21,6 +21,7 @@ CREATE OR REPLACE TABLE bronze.crm_customers_raw (
 CREATE OR REPLACE TABLE bronze.billing_accounts_raw (
   account_no VARCHAR,
   acct_status VARCHAR,
+  billing_email VARCHAR,
   client_ref VARCHAR,
   msisdn VARCHAR,
   opened VARCHAR,
@@ -63,9 +64,9 @@ FROM (
 FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1 FIELD_OPTIONALLY_ENCLOSED_BY = '"' NULL_IF = (''))
 ON_ERROR = ABORT_STATEMENT;
 
-COPY INTO bronze.billing_accounts_raw (account_no, acct_status, client_ref, msisdn, opened, plan_code, _source_file, _ingested_at)
+COPY INTO bronze.billing_accounts_raw (account_no, acct_status, billing_email, client_ref, msisdn, opened, plan_code, _source_file, _ingested_at)
 FROM (
-  SELECT $1:account_no::VARCHAR, $1:acct_status::VARCHAR, $1:client_ref::VARCHAR, $1:msisdn::VARCHAR, $1:opened::VARCHAR, $1:plan_code::VARCHAR, METADATA$FILENAME, SYSDATE()
+  SELECT $1:account_no::VARCHAR, $1:acct_status::VARCHAR, $1:billing_email::VARCHAR, $1:client_ref::VARCHAR, $1:msisdn::VARCHAR, $1:opened::VARCHAR, $1:plan_code::VARCHAR, METADATA$FILENAME, SYSDATE()
   FROM @bronze.landing/billing_accounts/
 )
 FILE_FORMAT = (TYPE = JSON)

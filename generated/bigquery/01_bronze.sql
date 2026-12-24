@@ -21,6 +21,7 @@ CREATE OR REPLACE TABLE bronze.crm_customers_raw (
 CREATE OR REPLACE TABLE bronze.billing_accounts_raw (
   account_no STRING,
   acct_status STRING,
+  billing_email STRING,
   client_ref STRING,
   msisdn STRING,
   opened STRING,

@@ -20,6 +20,7 @@ ALTER TABLE bronze.crm_customers_raw MODIFY
 ALTER TABLE bronze.billing_accounts_raw MODIFY
   COLUMN account_no COMMENT 'The billing account number.',
   COLUMN acct_status COMMENT 'The billing account status.',
+  COLUMN billing_email COMMENT 'This source column holds the customer\'s contact email address.',
   COLUMN client_ref COMMENT 'The client reference number in the billing system.',
   COLUMN msisdn COMMENT 'The mobile number associated with a billing account in E.164 format.',
   COLUMN opened COMMENT 'The date when a billing account was opened.',

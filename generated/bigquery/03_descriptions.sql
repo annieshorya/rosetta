@@ -20,6 +20,7 @@ ALTER TABLE bronze.crm_customers_raw
 ALTER TABLE bronze.billing_accounts_raw
   ALTER COLUMN account_no SET OPTIONS (description = 'The billing account number.'),
   ALTER COLUMN acct_status SET OPTIONS (description = 'The billing account status.'),
+  ALTER COLUMN billing_email SET OPTIONS (description = 'This source column holds the customer\'s contact email address. [PII: email]'),
   ALTER COLUMN client_ref SET OPTIONS (description = 'The client reference number in the billing system.'),
   ALTER COLUMN msisdn SET OPTIONS (description = 'The mobile number associated with a billing account in E.164 format. [PII: phone]'),
   ALTER COLUMN opened SET OPTIONS (description = 'The date when a billing account was opened.'),
