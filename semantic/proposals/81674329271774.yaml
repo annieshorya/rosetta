@@ -1,0 +1,14 @@
+# Raw LLM proposals, exactly as answered.
+run_id: '81674329271774'
+model: databricks-meta-llama-3-3-70b-instruct
+prompt: v1
+proposals:
+- table: bronze.billing_accounts_raw
+  column: billing_email
+  target: customer.email
+  description: This source column holds the customer's contact email address.
+  pii_category: email
+  confidence: 0.9
+  rationale: The column name and common shapes suggest an email address.
+  problems:
+  - the first answer was incomplete, so the model was asked twice

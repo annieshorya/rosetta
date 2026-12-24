@@ -32,6 +32,19 @@ mappings:
         model: databricks-meta-llama-3-3-70b-instruct
         prompt: v1
         run_id: '648112534356141'
+    billing_email:
+      maps_to: customer.email
+      description: This source column holds the customer's contact email address.
+      pii: email
+      approved_in: pr-7
+      proposed:
+        maps_to: customer.email
+        pii: email
+        confidence: 0.9
+        rationale: The column name and common shapes suggest an email address.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '81674329271774'
     client_ref:
       maps_to: service.customer_key
       description: The client reference number in the billing system.
