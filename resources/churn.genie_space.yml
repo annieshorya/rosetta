@@ -1,0 +1,10 @@
+# Questions in plain language over the gold tables. Genie writes and runs SQL as the person asking, so masks and
+# row filters apply. The personal columns are also hidden from Genie itself. Table names in the file include the
+# catalog: change them there if you use another one.
+resources:
+  genie_spaces:
+    churn:
+      title: Rosetta churn and billing
+      description: Ask about AcmeTel customers, churn risk, invoices, usage and revenue. All data is synthetic.
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../src/genie/churn.geniespace.json

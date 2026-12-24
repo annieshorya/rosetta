@@ -1,0 +1,1134 @@
+{
+  "datasets": [
+    {
+      "name": "rules",
+      "displayName": "Quality rules, latest result",
+      "queryLines": [
+        "SELECT\n",
+        "  split_part(dataset, '.', -1) AS table_name,\n",
+        "  expectation AS rule,\n",
+        "  passed_records + failed_records AS rows_checked,\n",
+        "  passed_records AS rows_passed,\n",
+        "  failed_records AS rows_failed,\n",
+        "  try_divide(failed_records, passed_records + failed_records) AS failed_share,\n",
+        "  timestamp AS checked_at\n",
+        "FROM dq_results\n",
+        "QUALIFY row_number() OVER (PARTITION BY dataset, expectation ORDER BY timestamp DESC) = 1\n",
+        "ORDER BY rows_failed DESC, table_name, rule\n"
+      ]
+    },
+    {
+      "name": "rules_total",
+      "displayName": "Quality rules, totals",
+      "queryLines": [
+        "WITH latest AS (\n",
+        "  SELECT passed_records, failed_records\n",
+        "  FROM dq_results\n",
+        "  QUALIFY row_number() OVER (PARTITION BY dataset, expectation ORDER BY timestamp DESC) = 1\n",
+        ")\n",
+        "SELECT\n",
+        "  count(*) AS rules,\n",
+        "  sum(passed_records + failed_records) AS checks,\n",
+        "  try_divide(sum(passed_records), sum(passed_records + failed_records)) AS passed_share\n",
+        "FROM latest\n"
+      ]
+    },
+    {
+      "name": "quarantine",
+      "displayName": "Quarantined rows by reason",
+      "queryLines": [
+        "SELECT q.entity, reason, count(*) AS quarantined_rows\n",
+        "FROM silver.quarantine q\n",
+        "LATERAL VIEW explode(split(q.failed_rules, ',')) r AS reason\n",
+        "GROUP BY q.entity, reason\n",
+        "ORDER BY quarantined_rows DESC\n"
+      ]
+    },
+    {
+      "name": "quarantine_total",
+      "displayName": "Quarantined rows",
+      "queryLines": [
+        "SELECT count(*) AS quarantined_rows FROM silver.quarantine\n"
+      ]
+    },
+    {
+      "name": "columns",
+      "displayName": "Columns and their tags",
+      "queryLines": [
+        "WITH tags AS (\n",
+        "  SELECT\n",
+        "    schema_name, table_name, column_name,\n",
+        "    max(CASE WHEN tag_name = 'pii' THEN tag_value END) AS pii,\n",
+        "    max(CASE WHEN tag_name = 'pii_category' THEN tag_value END) AS pii_category\n",
+        "  FROM information_schema.column_tags\n",
+        "  GROUP BY schema_name, table_name, column_name\n",
+        ")\n",
+        "SELECT\n",
+        "  c.table_schema AS layer,\n",
+        "  c.table_name,\n",
+        "  c.column_name,\n",
+        "  CASE t.pii WHEN 'true' THEN 'personal data' WHEN 'false' THEN 'not personal' ELSE 'no decision' END AS decision,\n",
+        "  coalesce(t.pii_category, 'none') AS category,\n",
+        "  CASE WHEN t.pii = 'true' THEN 1 ELSE 0 END AS is_personal,\n",
+        "  CASE WHEN t.pii IS NULL THEN 0 ELSE 1 END AS is_decided\n",
+        "FROM information_schema.columns c\n",
+        "LEFT JOIN tags t\n",
+        "  ON t.schema_name = c.table_schema AND t.table_name = c.table_name AND t.column_name = c.column_name\n",
+        "WHERE c.table_schema IN ('bronze', 'silver', 'gold')\n",
+        "  AND left(c.table_name, 2) <> '__'\n",
+        "  AND left(c.table_name, 10) <> 'event_log_'\n",
+        "  AND c.column_name NOT IN ('_source_file', '_ingested_at')\n"
+      ]
+    },
+    {
+      "name": "personal",
+      "displayName": "Personal data columns",
+      "queryLines": [
+        "WITH tags AS (\n",
+        "  SELECT schema_name, table_name, column_name, tag_value AS category\n",
+        "  FROM information_schema.column_tags\n",
+        "  WHERE tag_name = 'pii_category' AND schema_name IN ('bronze', 'silver', 'gold') AND left(table_name, 2) <> '__'\n",
+        ")\n",
+        "SELECT schema_name AS layer, category, count(*) AS columns\n",
+        "FROM tags\n",
+        "GROUP BY schema_name, category\n",
+        "ORDER BY category, layer\n"
+      ]
+    },
+    {
+      "name": "drift_open",
+      "displayName": "New columns waiting for approval",
+      "queryLines": [
+        "WITH latest AS (\n",
+        "  SELECT table_name, column_name\n",
+        "  FROM schema_drift\n",
+        "  WHERE kind = 'new_column' AND run_id = (SELECT max_by(run_id, detected_at) FROM schema_drift)\n",
+        ")\n",
+        "SELECT count(*) AS waiting\n",
+        "FROM latest l\n",
+        "LEFT ANTI JOIN information_schema.column_tags t\n",
+        "  ON t.tag_name = 'approved_in' AND concat(t.schema_name, '.', t.table_name) = l.table_name\n",
+        "  AND t.column_name = l.column_name\n"
+      ]
+    },
+    {
+      "name": "audit",
+      "displayName": "Audit log by action",
+      "queryLines": [
+        "SELECT CAST(at AS DATE) AS day, replace(action, '_', ' ') AS action, count(*) AS events\n",
+        "FROM audit_log\n",
+        "GROUP BY 1, 2\n",
+        "ORDER BY events DESC\n"
+      ]
+    },
+    {
+      "name": "drift",
+      "displayName": "Schema drift checks",
+      "queryLines": [
+        "SELECT detected_at, table_name, column_name, replace(kind, '_', ' ') AS finding\n",
+        "FROM schema_drift\n",
+        "ORDER BY detected_at DESC\n"
+      ]
+    },
+    {
+      "name": "agent",
+      "displayName": "Agent evaluations",
+      "queryLines": [
+        "SELECT\n",
+        "  evaluated_at, prompt_version, questions,\n",
+        "  metrics['correctness'] AS correct,\n",
+        "  metrics['has_expected_values'] AS right_numbers,\n",
+        "  metrics['used_expected_tools'] AS right_functions,\n",
+        "  metrics['relevance_to_query'] AS on_topic,\n",
+        "  metrics['no_contact_details'] AS no_contact_details\n",
+        "FROM agent_eval\n",
+        "ORDER BY evaluated_at DESC\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "quality",
+      "displayName": "Data quality",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "quality-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Data quality"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "quality-subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Every row is checked on its way from bronze to silver. Rows that break a rule are kept aside in quarantine, never dropped. A bad email address is only counted, because the rest of the row is still useful."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-rules",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rules_total",
+                  "fields": [
+                    {
+                      "name": "rules",
+                      "expression": "`rules`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "rules",
+                  "displayName": "Rules",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Rules"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-checks",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rules_total",
+                  "fields": [
+                    {
+                      "name": "checks",
+                      "expression": "`checks`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "checks",
+                  "displayName": "Checks in the latest run",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Checks in the latest run"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-passed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rules_total",
+                  "fields": [
+                    {
+                      "name": "passed_share",
+                      "expression": "`passed_share`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "passed_share",
+                  "displayName": "Checks passed",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Checks passed"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-quarantined",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quarantine_total",
+                  "fields": [
+                    {
+                      "name": "quarantined_rows",
+                      "expression": "`quarantined_rows`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "quarantined_rows",
+                  "displayName": "Rows in quarantine",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Rows in quarantine"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "quarantine-by-reason",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quarantine",
+                  "fields": [
+                    {
+                      "name": "reason",
+                      "expression": "`reason`"
+                    },
+                    {
+                      "name": "sum(quarantined_rows)",
+                      "expression": "SUM(`quarantined_rows`)"
+                    },
+                    {
+                      "name": "entity",
+                      "expression": "`entity`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(quarantined_rows)",
+                  "displayName": "Rows",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "reason",
+                  "displayName": "Reason",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "entity",
+                  "displayName": "Record",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantined rows by reason"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 5,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "rules-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rules",
+                  "fields": [
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "rule",
+                      "expression": "`rule`"
+                    },
+                    {
+                      "name": "rows_checked",
+                      "expression": "`rows_checked`"
+                    },
+                    {
+                      "name": "rows_failed",
+                      "expression": "`rows_failed`"
+                    },
+                    {
+                      "name": "failed_share",
+                      "expression": "`failed_share`"
+                    },
+                    {
+                      "name": "checked_at",
+                      "expression": "`checked_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "table_name",
+                    "displayName": "Table"
+                  },
+                  {
+                    "fieldName": "rule",
+                    "displayName": "Rule"
+                  },
+                  {
+                    "fieldName": "rows_checked",
+                    "displayName": "Rows checked",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "rows_failed",
+                    "displayName": "Rows failed",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "failed_share",
+                    "displayName": "Failed",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "checked_at",
+                    "displayName": "Checked at"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest result of each rule"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 5,
+            "width": 7,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "governance",
+      "displayName": "Governance",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "governance-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Governance"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "governance-subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Which columns hold personal data, what changed and who approved it, and how the churn assistant scores. Masks follow the tags counted here."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-decided",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "columns",
+                  "fields": [
+                    {
+                      "name": "avg(is_decided)",
+                      "expression": "AVG(`is_decided`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_decided)",
+                  "displayName": "Columns with a decision",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Columns with a decision"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-personal",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "columns",
+                  "fields": [
+                    {
+                      "name": "sum(is_personal)",
+                      "expression": "SUM(`is_personal`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_personal)",
+                  "displayName": "Personal data columns",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Personal data columns"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-waiting",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "drift_open",
+                  "fields": [
+                    {
+                      "name": "waiting",
+                      "expression": "`waiting`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "waiting",
+                  "displayName": "New columns waiting for approval",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "New columns waiting for approval"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-audit",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "audit",
+                  "fields": [
+                    {
+                      "name": "sum(events)",
+                      "expression": "SUM(`events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(events)",
+                  "displayName": "Audit log entries",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Audit log entries"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "personal-by-category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "personal",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "sum(columns)",
+                      "expression": "SUM(`columns`)"
+                    },
+                    {
+                      "name": "layer",
+                      "expression": "`layer`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(columns)",
+                  "displayName": "Columns",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "category",
+                  "displayName": "Category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "layer",
+                  "displayName": "Layer",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Personal data columns by category"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "audit-by-action",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "audit",
+                  "fields": [
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "sum(events)",
+                      "expression": "SUM(`events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(events)",
+                  "displayName": "Entries",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "action",
+                  "displayName": "Action",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Audit log by action"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "agent-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "agent",
+                  "fields": [
+                    {
+                      "name": "evaluated_at",
+                      "expression": "`evaluated_at`"
+                    },
+                    {
+                      "name": "prompt_version",
+                      "expression": "`prompt_version`"
+                    },
+                    {
+                      "name": "questions",
+                      "expression": "`questions`"
+                    },
+                    {
+                      "name": "correct",
+                      "expression": "`correct`"
+                    },
+                    {
+                      "name": "right_numbers",
+                      "expression": "`right_numbers`"
+                    },
+                    {
+                      "name": "right_functions",
+                      "expression": "`right_functions`"
+                    },
+                    {
+                      "name": "on_topic",
+                      "expression": "`on_topic`"
+                    },
+                    {
+                      "name": "no_contact_details",
+                      "expression": "`no_contact_details`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "evaluated_at",
+                    "displayName": "Evaluated at"
+                  },
+                  {
+                    "fieldName": "prompt_version",
+                    "displayName": "Prompt"
+                  },
+                  {
+                    "fieldName": "questions",
+                    "displayName": "Questions"
+                  },
+                  {
+                    "fieldName": "correct",
+                    "displayName": "Correct",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "right_numbers",
+                    "displayName": "Right numbers",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "right_functions",
+                    "displayName": "Right functions",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "on_topic",
+                    "displayName": "On topic",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "no_contact_details",
+                    "displayName": "No contact details",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Churn assistant evaluations"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "drift-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "drift",
+                  "fields": [
+                    {
+                      "name": "detected_at",
+                      "expression": "`detected_at`"
+                    },
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "column_name",
+                      "expression": "`column_name`"
+                    },
+                    {
+                      "name": "finding",
+                      "expression": "`finding`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "detected_at",
+                    "displayName": "Detected at"
+                  },
+                  {
+                    "fieldName": "table_name",
+                    "displayName": "Table"
+                  },
+                  {
+                    "fieldName": "column_name",
+                    "displayName": "Column"
+                  },
+                  {
+                    "fieldName": "finding",
+                    "displayName": "Finding"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Columns the sources added without notice"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 5
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FCFCFC",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#D55E00"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

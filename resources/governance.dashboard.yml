@@ -1,0 +1,11 @@
+# Data quality and governance on one dashboard. Queries run as the viewer (embed_credentials: false), so opening it
+# gives nobody access to tables they cannot already read.
+resources:
+  dashboards:
+    governance:
+      display_name: Rosetta data quality and governance
+      file_path: ../src/dashboards/governance.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: meta
+      embed_credentials: false
