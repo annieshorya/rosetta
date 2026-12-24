@@ -4,8 +4,8 @@ name: schema-drift
 # proposed mapping and PII category if so. The same columns are only proposed once.
 #
 # Needs the DATABRICKS_HOST and DATABRICKS_TOKEN secrets, and "Allow GitHub Actions to create and approve pull
-# requests" under Settings -> Actions -> General. A pull request opened with the workflow's own token does not
-# start the ci workflow (a GitHub rule), so the last step starts it on the new branch.
+# requests" under Settings -> Actions -> General. GitHub holds the ci run on a pull
+# request opened by a workflow. Approve the run on the pull request page; the required `test` check then runs.
 on:
   schedule:
     - cron: "17 20 * * *"  # early morning in Sydney
@@ -14,7 +14,6 @@ on:
 concurrency: schema-drift
 
 permissions:
-  actions: write
   contents: write
   pull-requests: write
 
@@ -57,7 +56,3 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python -m rosetta.semantic export --drift --base main
-          branch=$(git branch --show-current)
-          if [ "$branch" != "main" ]; then
-            gh workflow run ci.yml --ref "$branch"
-          fi
