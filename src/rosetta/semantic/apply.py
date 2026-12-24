@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from rosetta.semantic.model import PENDING, UNMAPPED, Attribute, Column, SemanticModel
+from rosetta.semantic.model import PENDING, UNMAPPED, UNREVIEWED, Attribute, Column, SemanticModel
 
-MANAGED_TAGS = ("pii", "pii_category", "entity", "source_system", "approved_in")
+MANAGED_TAGS = ("pii", "pii_category", "entity", "source_system", "approved_in", "row_scope")
 OBJECT_KEYWORDS = {"MATERIALIZED_VIEW": "MATERIALIZED VIEW", "STREAMING_TABLE": "STREAMING TABLE", "VIEW": "VIEW"}
 
 
@@ -46,7 +46,7 @@ def is_internal(table_name: str) -> bool:
 
 def pii_tags(category: str | None) -> dict[str, str]:
     if category is None:
-        return {}
+        return {"pii_category": UNREVIEWED}  # no `pii` tag: whether it is personal data is not known
     if category == "none":
         return {"pii": "false"}
     return {"pii": "true", "pii_category": category}
@@ -73,10 +73,22 @@ def _column_meta(column: Column, entity: str | None) -> tuple[str, dict, bool]:
     return column.description, tags, True
 
 
-def desired_state(model: SemanticModel, tables: dict[str, list[str]]) -> Desired:
-    """tables: the columns each existing 'schema.table' has, from information_schema."""
+def desired_state(
+    model: SemanticModel, tables: dict[str, list[str]], scopes: dict[str, str] | None = None
+) -> Desired:
+    """tables: the columns each existing 'schema.table' has, from information_schema.
+
+    scopes: entity.attribute -> row_scope tag, from access.yaml. A column with no PII decision is tagged
+    `unreviewed`, which hides it, so personal data in a new column is never shown while it waits for review.
+    """
     desired = Desired()
+    scopes = scopes or {}
     entity_tables = {e.table: e for e in model.entities.values()}
+
+    def scoped(attribute, meta):
+        if attribute.target in scopes:
+            meta[1]["row_scope"] = scopes[attribute.target]
+        return meta
 
     for table, columns in sorted(tables.items()):
         meta_for = None
@@ -93,6 +105,8 @@ def desired_state(model: SemanticModel, tables: dict[str, list[str]]) -> Desired
                     tags["entity"] = mapping.entity
                 if mapping.approved_in and mapping.approved_in != PENDING:
                     tags["approved_in"] = mapping.approved_in
+                if mapping.maps_to in scopes:
+                    tags["row_scope"] = scopes[mapping.maps_to]
                 return mapping.description, tags, True
 
         elif table in entity_tables:
@@ -101,7 +115,7 @@ def desired_state(model: SemanticModel, tables: dict[str, list[str]]) -> Desired
 
             def meta_for(col, entity=entity):
                 attribute = entity.attributes.get(col)
-                return _attribute_meta(model, attribute, with_source=True) if attribute else None
+                return scoped(attribute, _attribute_meta(model, attribute, with_source=True)) if attribute else None
 
         elif table in model.datasets:
             dataset = model.datasets[table]
@@ -115,7 +129,7 @@ def desired_state(model: SemanticModel, tables: dict[str, list[str]]) -> Desired
                 for name in dataset.columns_from:
                     attribute = model.entities[name].attributes.get(col)
                     if attribute:
-                        return _attribute_meta(model, attribute, with_source=silver)
+                        return scoped(attribute, _attribute_meta(model, attribute, with_source=silver))
                 return None
 
         else:
@@ -126,7 +140,7 @@ def desired_state(model: SemanticModel, tables: dict[str, list[str]]) -> Desired
             meta = _column_meta(model.technical[column], None) if column in model.technical else meta_for(column)
             if meta is None:
                 desired.unclassified.append((table, column))
-                desired.column_tags[(table, column)] = {}
+                desired.column_tags[(table, column)] = pii_tags(None)
                 continue
             comment, tags, classified = meta
             if comment:

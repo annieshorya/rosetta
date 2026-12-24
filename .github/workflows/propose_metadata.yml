@@ -4,9 +4,8 @@ name: propose-metadata
 # Needs the DATABRICKS_HOST and DATABRICKS_TOKEN secrets, and "Allow GitHub Actions to create and
 # approve pull requests" under Settings -> Actions -> General.
 #
-# A pull request opened with the workflow's own token does not start the ci workflow (a GitHub rule),
-# so the exporter validates the model itself and lists any problems at the top of the PR description.
-# Push any review edit to start CI.
+# A pull request opened with the workflow's own token does not start the ci workflow (a GitHub rule), so the
+# last step starts it on the new branch.
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +14,7 @@ on:
         default: databricks-meta-llama-3-3-70b-instruct
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -39,7 +39,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install
-        run: pip install -e ".[databricks]"
+        run: pip install -e ".[databricks,platforms]"
 
       - uses: databricks/setup-cli@main
 
@@ -53,3 +53,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python -m rosetta.semantic export --run-id latest --base main
+          gh workflow run ci.yml --ref "$(git branch --show-current)"

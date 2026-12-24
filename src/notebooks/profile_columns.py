@@ -40,8 +40,12 @@ from rosetta.semantic.tables import ensure_meta_tables
 
 dbutils.widgets.text("catalog", "rosetta")
 dbutils.widgets.text("run_id", "manual")
+dbutils.widgets.text("scope", "all")  # all, or unmapped: only columns with no mapping yet (schema drift)
 catalog = dbutils.widgets.get("catalog").strip()
 run_id = dbutils.widgets.get("run_id").strip() or "manual"
+scope = dbutils.widgets.get("scope").strip()
+if scope not in ("all", "unmapped"):
+    raise ValueError(f"scope must be all or unmapped, got {scope!r}")
 for value in (catalog, run_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
         raise ValueError(f"Expected letters, digits, _ or -, got {value!r}")
@@ -64,6 +68,10 @@ def shape(column):
 def profile_table(table, source_system):
     df = spark.table(f"{catalog}.{table}")
     columns = [c for c in df.columns if c not in TECHNICAL]
+    if scope == "unmapped":
+        columns = [c for c in columns if (table, c) not in model.mappings]
+    if not columns:
+        return []
     total = df.count()
 
     # One pass for the statistics of every column.

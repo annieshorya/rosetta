@@ -1,0 +1,21 @@
+# Who sees what. Written and owned by people; applied to Unity Catalog by the apply_metadata job.
+#
+# Personal data: every column tagged with a pii_category is masked for everyone except pii_readers and the
+# identity that runs the pipeline. The tag comes from the approved mappings, so approving a mapping is
+# what decides the mask. A source column nobody has reviewed yet is hidden completely.
+#
+# Groups are account-level groups. A group that does not exist yet is skipped with a warning: until
+# pii_readers exists, only the pipeline's own identity sees clear values.
+version: 1
+pii_readers: pii_readers
+
+# Columns that decide which rows someone may see. Each is tagged row_scope = <name> wherever it appears.
+row_scopes:
+  state: customer.state
+
+# Members of `group` see only rows where the scope column has `value`, in every table that has that column.
+row_filters:
+  nsw_team_sees_nsw:
+    group: rosetta_nsw_team
+    scope: state
+    value: NSW

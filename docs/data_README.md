@@ -38,6 +38,11 @@ added so late payments can be measured (needed for the Phase 3 churn signal).
 `event_id, msisdn, event_ts, event_type, quantity, unit`. 90 days of data, voice and SMS events for
 mobile services, up to 30 November 2026.
 
+### Schema drift (off by default)
+
+With `schema_drift` on (`--schema-drift` locally), the accounts in the last batch carry a new field, `billing_email`,
+for the Phase 5 drift check. Nothing else changes: every other file and every expected row count stays the same.
+
 ## Injected problems
 
 Rates are set in `src/rosetta/generator/config.py`. Counts are for the default seed (42) and size.
