@@ -25,6 +25,9 @@ dev = [
     "sqlglot==30.41.0",
     # Phase 4 tests: an emulator that runs the compiled Snowflake SQL in DuckDB.
     "fakesnow==0.14.2",
+    # Phase 6 tests: the chat page. Its own full list is requirements.txt.
+    "streamlit>=1.40,<2",
+    "databricks-sdk>=0.30",
 ]
 # For `python -m rosetta.semantic export`, which reads proposals through the SQL Statement API.
 databricks = ["databricks-sdk>=0.30"]
