@@ -1,0 +1,53 @@
+name: parity
+
+# Manual: rebuild the model on Snowflake and BigQuery from the seeded files, then compare all three platforms.
+#
+# Secrets: DATABRICKS_HOST and DATABRICKS_TOKEN; SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER and SNOWFLAKE_PRIVATE_KEY
+# (a key pair); BIGQUERY_PROJECT and GCP_SERVICE_ACCOUNT_KEY.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+      BIGQUERY_PROJECT: ${{ secrets.BIGQUERY_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -e ".[platforms]"
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+      - name: Generate the seeded files
+        run: python -m rosetta.generator --out data/landing
+
+      - name: Build on Snowflake
+        run: python -m rosetta.compiler deploy snowflake
+
+      - name: Build on BigQuery
+        run: python -m rosetta.compiler deploy bigquery
+
+      - name: Measure all three platforms
+        run: |
+          for platform in databricks snowflake bigquery; do
+            python -m rosetta.compiler measure "$platform" --results results
+          done
+
+      - name: Compare
+        run: python -m rosetta.compiler parity --results results

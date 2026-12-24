@@ -1,0 +1,69 @@
+{
+  "customers": {
+    "all": 5000
+  },
+  "revenue_by_month": {
+    "2026-01-01": "232614.7",
+    "2026-02-01": "241572.53",
+    "2026-03-01": "248538.49",
+    "2026-04-01": "258829.13",
+    "2026-05-01": "268075.07",
+    "2026-06-01": "279465.56",
+    "2026-07-01": "290403.93",
+    "2026-08-01": "304950.24",
+    "2026-09-01": "319087.17",
+    "2026-10-01": "335713.65",
+    "2026-11-01": "334656.65"
+  },
+  "data_mb_by_month": {
+    "2026-09-01": 33967953.0,
+    "2026-10-01": 38259622.0,
+    "2026-11-01": 35653653.0
+  },
+  "quarantine_by_rule": {
+    "customer:customer_key_not_null": 25,
+    "customer:duplicate": 200,
+    "customer:signup_not_in_future": 25,
+    "invoice:amount_non_negative": 268,
+    "invoice:invoice_has_known_customer": 535,
+    "invoice:invoice_id_not_null": 268,
+    "usage_event:event_ts_not_in_future": 1442,
+    "usage_event:event_ts_not_null": 1442,
+    "usage_event:quantity_non_negative": 1442
+  },
+  "services_per_customer": {
+    "1": 4038,
+    "2": 829,
+    "3": 133
+  },
+  "late_payments": {
+    "0": 3384,
+    "1": 1221,
+    "10": 1,
+    "2": 271,
+    "3": 67,
+    "4": 28,
+    "5": 12,
+    "6": 8,
+    "7": 4,
+    "8": 2,
+    "9": 2
+  },
+  "billed_6m": {
+    "all": "1864277.2"
+  },
+  "tenure_months": {
+    "all": 238421
+  },
+  "payment_status": {
+    "not_yet_due": 1329,
+    "overdue": 195,
+    "paid_late": 3308,
+    "paid_on_time": 48678
+  },
+  "risk_band": {
+    "high": 130,
+    "low": 4146,
+    "medium": 724
+  }
+}

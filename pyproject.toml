@@ -21,10 +21,20 @@ dev = [
     "langgraph-prebuilt==1.0.8",
     "langchain-core>=1,<2",
     "duckdb>=1.1",
-    "sqlglot>=26",
+    # Pinned because generated/ is committed, and another version may format the same SQL differently.
+    "sqlglot==30.41.0",
+    # Phase 4 tests: an emulator that runs the compiled Snowflake SQL in DuckDB.
+    "fakesnow==0.14.2",
 ]
 # For `python -m rosetta.semantic export`, which reads proposals through the SQL Statement API.
 databricks = ["databricks-sdk>=0.30"]
+# For `python -m rosetta.compiler deploy` and `measure`.
+platforms = [
+    "sqlglot==30.41.0",
+    "databricks-sdk>=0.30",
+    "snowflake-connector-python>=4",
+    "google-cloud-bigquery>=3.25",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
