@@ -52,8 +52,9 @@ person has to be accountable for every personal-data classification.
 * Nothing reaches Unity Catalog without a merged pull request, and the PR history shows who approved what.
 * Workspaces on Free Edition cannot reach GitHub, so opening the pull request runs outside Databricks
   (laptop or GitHub Actions) and reads proposals through the SQL Statement API.
-* A pull request opened by GitHub Actions with its own token does not trigger the `ci` workflow, so
-  the exporter validates the model itself and lists any problems at the top of the PR description.
+* GitHub holds the `ci` run on a pull request opened by GitHub Actions with its own token, until someone
+  approves the run on the pull request page. The exporter also validates the model itself and lists any problems
+  at the top of the description.
 * `main` is protected and requires the `test` check (the job in the `ci` workflow), so GitHub blocks
   the merge of an invalid mapping. An administrator can still override that. The apply job is the
   backstop: it loads and validates the model before changing anything, so an invalid mapping never

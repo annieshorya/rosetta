@@ -318,7 +318,8 @@ python -m rosetta.semantic export --drift                  # pull request (the s
 
 To compare what two people see, run `src/notebooks/who_sees_what.py` as each of them, for example in a job with
 `run_as` set to a service principal. For the workflow, turn on "Allow GitHub Actions to create and approve pull
-requests" under Settings, Actions, General.
+requests" under Settings, Actions, General. GitHub holds the tests on a pull request opened by a workflow until you
+approve the run on its page.
 
 ## Design decisions
 
@@ -480,12 +481,14 @@ each rule. All 47 agree.
 * **Masking changed no results.** After a full refresh with the policies on, `rosetta-verify` passed and all Databricks
   parity metrics were identical to the saved ones. Snowflake and BigQuery were not run again.
 * **The agent** was checked with 3 questions, not the full 25: expected values and tools were right in 3 of 3, and the
-  judge marked 2 of 3 correct. The one it marked down was not reviewed.
+  judge marked 2 of 3 correct. The answer it marked down was reviewed and is right: it said mobile data use fell by 58%
+  in 30 days, and the judge objected that the expected fact does not mention the 30 days.
 
 **Schema drift, live.** Batch 3 of the billing files arrived with a new column, `billing_email`. The pipeline kept
 running, 1,822 of 6,095 accounts had a value, the column was hidden by the same job that loaded it, and
 `detect_drift` found that column and no other. The LLM proposed `customer.email` and PII category `email`, which is
 right. Its first answer was broken JSON with no description, which is why the job now asks a second time.
 
-Not tested yet: the scheduled GitHub workflow opening the pull request by itself. A workflow can only run once it is on
-`main`. The same export command was run by hand up to the point of opening one.
+The `schema-drift` workflow, started by hand once it was on `main`, then opened
+[PR 7](https://github.com/annieshorya/rosetta/pull/7) for the column without further steps. The daily schedule runs the
+same workflow.
