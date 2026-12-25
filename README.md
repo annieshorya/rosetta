@@ -551,3 +551,48 @@ right. Its first answer was broken JSON with no description, which is why the jo
 The `schema-drift` workflow, started by hand once it was on `main`, then opened
 [PR 7](https://github.com/annieshorya/rosetta/pull/7) for the column without further steps. The daily schedule runs the
 same workflow.
+
+### Phase 6: search, app, Genie space and dashboard
+
+25 December 2026, Databricks Free Edition, after a full reload with the call notes.
+
+**Data.** `rosetta-verify` passed. Of the 2,000 call notes, 686 held their customer's own name, email, phone number, date of
+birth or address as typed, and none did after redaction. All 2,000 are in the search index. The first build took
+between 45 and 90 minutes; a later run of the whole job took a minute and a half.
+
+**Agent.** All 29 questions, prompt v2, 4 of them new ones about call notes:
+
+| Check | Type | Result |
+|---|---|---:|
+| Expected numbers in the answer | code | 20 of 20 |
+| Expected tools called | code | 29 of 29 |
+| No email or phone number in the answer | code | 29 of 29 |
+| Correct | LLM judge | 26 of 29 |
+| Relevant | LLM judge | 28 of 29 |
+| No personal data | LLM judge | 28 of 29 |
+
+The five answers the judge marked down were reviewed and none was wrong. For example, it failed "$102.56" for not saying
+AUD, and one refusal to give phone numbers because the question asked for them.
+
+**Access.** `who_sees_what.py` ran as the service account, which may read `gold.customer_360` and call the functions:
+
+| | In no group | In `rosetta_nsw_team` |
+|---|---:|---:|
+| Names, emails, phones, birth dates | masked | masked |
+| Customers | 5,000 | 1,696 (NSW only) |
+| High-risk customers from the agent's list function | 130 | 56 |
+| Rows for a Victorian customer: summary, invoices, usage periods, notes | 1, 6, 8, 3 | 0, 0, 0, 0 |
+| Note search | refused | refused |
+
+* **The gap from Phase 5 is closed:** the at-risk list went from 130 for everyone to 56 for the NSW team.
+* **Note search works for the owner only.** AI Search refused the service account, also through the function
+  ([ADR 008](docs/adr/008-every-door-uses-the-viewers-own-access.md)).
+* **The first version of the app failed on every question,** because two pinned packages did not work together. The fixed
+  code was run from a laptop against the live workspace and answered three of the page's example questions.
+* **Genie** gave the right SQL for four test questions and declined a fifth that asked for an email address.
+* **Dashboard:** every query was run on the live data. It shows the five call-note columns as waiting for approval.
+* **New columns.** The LLM mapped 4 of the 5 call-note columns correctly. It flagged the note text as personal data, but as
+  names only. Both were corrected in review.
+
+Not tested: the app, Genie and the dashboard as someone other than the owner. Snowflake and BigQuery were not deployed
+again, so their tables do not have the new state columns yet.
