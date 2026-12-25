@@ -1,0 +1,13 @@
+# What the chat page needs. requirements.txt in the repository root is the pinned list Databricks Apps installs:
+#   uv pip compile app/requirements.in -o requirements.txt --python-version 3.11 \
+#     --python-platform x86_64-manylinux_2_28 --no-annotate
+# Pinned because pip needs many minutes to find a matching set on its own.
+streamlit>=1.40,<2
+databricks-sdk>=0.30
+databricks-langchain>=0.20
+langchain==1.2.10
+langgraph==1.0.10
+langgraph-prebuilt==1.0.8
+pyyaml>=6
+# databricks-langchain loads langchain-mcp-adapters, which cannot be imported with mcp 2.
+mcp<2

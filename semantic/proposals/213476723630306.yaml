@@ -1,0 +1,42 @@
+# Raw LLM proposals, exactly as answered.
+run_id: '213476723630306'
+model: databricks-meta-llama-3-3-70b-instruct
+prompt: v1
+proposals:
+- table: bronze.call_notes_raw
+  column: channel
+  target: call_note.channel
+  description: The channel through which the customer contacted AcmeTel, such as phone, chat, or email.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column is short, has few distinct values and its name matches the target attribute.
+- table: bronze.call_notes_raw
+  column: cust_ref
+  target: customer.source_customer_id
+  description: The customer reference number as written in the CRM.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and common shapes suggest a customer identifier.
+- table: bronze.call_notes_raw
+  column: logged_at
+  target: call_note.logged_at
+  description: The timestamp when a call note was logged in the CRM system.
+  pii_category: none
+  confidence: 0.8
+  rationale: The column name and inferred type suggest a timestamp, and the high distinctness and lack of nulls
+    support this.
+- table: bronze.call_notes_raw
+  column: note
+  target: call_note.note_text
+  description: The note column in the call_notes_raw table contains free text notes from customer interactions,
+    potentially holding various types of customer information.
+  pii_category: name
+  confidence: 0.8
+  rationale: The column's varied and lengthy string values suggest it may contain diverse customer data.
+- table: bronze.call_notes_raw
+  column: note_no
+  target: call_note.note_id
+  description: The note number from the CRM system.
+  pii_category: none
+  confidence: 0.8
+  rationale: The shape and distinctness of the values suggest a unique identifier.

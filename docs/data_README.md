@@ -14,6 +14,7 @@ Each feed is split into batches (3 by default) so Auto Loader has new files to p
 | `billing_accounts/accounts_batch_NNN.json` | `bronze.billing_accounts_raw` | JSON lines | `account_no`; customer in `client_ref` |
 | `billing_invoices/invoices_batch_NNN.json` | `bronze.billing_invoices_raw` | JSON lines | `invoice_no`; service in `account_no` |
 | `usage/events_batch_NNN.json` | `bronze.usage_events_raw` | JSON lines | `event_id`; service only by `msisdn` |
+| `call_notes/notes_batch_NNN.json` | `bronze.call_notes_raw` | JSON lines | `note_no`; customer in `cust_ref` |
 | `_meta/truth.json`, `_meta/manifest.json` | (not loaded) | JSON | what was injected; rows and SHA-256 per file |
 
 "Three source systems" means CRM, billing and usage. Billing delivers two feeds.
@@ -37,6 +38,13 @@ added so late payments can be measured (needed for the Phase 3 churn signal).
 
 `event_id, msisdn, event_ts, event_type, quantity, unit`. 90 days of data, voice and SMS events for
 mobile services, up to 30 November 2026.
+
+### Call notes (Databricks only)
+
+`note_no, cust_ref, logged_at, channel, note`. 2,000 notes typed by support agents, for example about calls that drop
+or a wrong bill. At-risk customers have one to three each. 686 notes contain the customer's own name, email, phone
+number, date of birth or address, so the redaction has something to find. The counts are in `truth.json` under
+`call_notes`. Snowflake and BigQuery do not load this feed.
 
 ### Schema drift (off by default)
 

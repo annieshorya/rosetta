@@ -1,0 +1,22 @@
+resources:
+  jobs:
+    search_index:
+      name: rosetta-search-index
+      description: >
+        Copies the redacted call notes into ai.call_note_source, keeps the AI Search index over them in step,
+        and creates the agent's Unity Catalog functions. Run it after load_data. The first run creates the
+        search endpoint and can take more than 45 minutes; later runs only send the notes that changed.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: embedding_endpoint
+          default: ${var.embedding_endpoint}
+      tasks:
+        - task_key: build_index
+          notebook_task:
+            notebook_path: ../src/notebooks/build_search_index.py
+        - task_key: create_tools
+          depends_on:
+            - task_key: build_index
+          notebook_task:
+            notebook_path: ../src/notebooks/create_agent_tools.py

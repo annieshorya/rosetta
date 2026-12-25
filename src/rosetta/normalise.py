@@ -133,3 +133,21 @@ def quantity_in_standard_unit(quantity: object, unit: object) -> float | None:
     if number is None:
         return None
     return number / 1024 if (trim(unit) or "").lower() == "kb" else number
+
+
+# Call notes (Phase 6). The same patterns are in src/pipelines/call_notes.sql; a test compares them.
+NOTE_EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*"
+NOTE_MOBILE = r"(?<![\w.])(?:\+?61[ -]?|0)4\d{2}[ -]?\d{3}[ -]?\d{3}(?!\d)"
+NOTE_DATE = r"\b\d{1,2}/\d{1,2}/\d{4}\b"
+
+
+def redact_note(note: str, first_name: str | None, last_name: str | None, address_line: str | None) -> str | None:
+    """The note without the customer's own details. None if the customer is unknown: then nothing is shown."""
+    if not (first_name and last_name and address_line):
+        return None
+    first, last = re.escape(first_name), re.escape(last_name)
+    note = re.sub(NOTE_EMAIL, "[email]", note)
+    note = re.sub(NOTE_MOBILE, "[phone]", note)
+    note = re.sub(NOTE_DATE, "[date]", note)
+    note = re.sub(rf"\b{re.escape(address_line)}\b", "[address]", note, flags=re.IGNORECASE)
+    return re.sub(rf"\b(?:{first}\s+{last}|{first}|{last})\b", "[name]", note, flags=re.IGNORECASE)

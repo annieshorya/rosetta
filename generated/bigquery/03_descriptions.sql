@@ -196,6 +196,7 @@ ALTER TABLE gold.monthly_revenue
 ALTER TABLE gold.usage_daily
   ALTER COLUMN service_key SET OPTIONS (description = 'The service that generated the event, found by its mobile number.'),
   ALTER COLUMN customer_key SET OPTIONS (description = 'The customer who holds that service.'),
+  ALTER COLUMN state SET OPTIONS (description = 'Australian state or territory of the customer\'s address, for example NSW.'),
   ALTER COLUMN usage_date SET OPTIONS (description = 'Day the usage happened (UTC).'),
   ALTER COLUMN data_mb SET OPTIONS (description = 'Mobile data used that day, in MB.'),
   ALTER COLUMN voice_minutes SET OPTIONS (description = 'Voice call time that day, in minutes.'),
@@ -204,6 +205,7 @@ ALTER TABLE gold.usage_daily
 
 ALTER TABLE gold.customer_risk
   ALTER COLUMN customer_key SET OPTIONS (description = 'Rosetta customer id, the number at the end of the CRM id (CUST-000123 is 123). Billing refers to customers by the same number.'),
+  ALTER COLUMN state SET OPTIONS (description = 'Australian state or territory of the customer\'s address, for example NSW.'),
   ALTER COLUMN segment SET OPTIONS (description = 'Customer segment: consumer or small_business.'),
   ALTER COLUMN plan_codes SET OPTIONS (description = 'Sorted list of the plan codes on the customer\'s services.'),
   ALTER COLUMN avg_monthly_spend_aud SET OPTIONS (description = 'Total invoiced in AUD over the last 6 months, divided by 6.'),
@@ -218,6 +220,7 @@ ALTER TABLE gold.customer_risk
 
 ALTER TABLE gold.invoice_history
   ALTER COLUMN customer_key SET OPTIONS (description = 'The customer billed, found through the service.'),
+  ALTER COLUMN state SET OPTIONS (description = 'Australian state or territory of the customer\'s address, for example NSW.'),
   ALTER COLUMN invoice_id SET OPTIONS (description = 'Invoice number, for example INV-2026-000123.'),
   ALTER COLUMN service_key SET OPTIONS (description = 'The service the invoice is for (see service.service_key).'),
   ALTER COLUMN plan_code SET OPTIONS (description = 'Plan code in upper case, for example MOB-45 or NBN-100.'),

@@ -18,7 +18,7 @@ import fakesnow
 import sqlglot
 
 from rosetta.compiler import platforms, render
-from rosetta.generator.writer import FEEDS
+from rosetta.generator.writer import PORTABLE_FEEDS
 
 LOADED_AT = "2026-12-01 00:00:00"
 
@@ -52,7 +52,7 @@ class LocalSnowflake(platforms.Snowflake):
     def load_bronze(self, landing: Path, model) -> None:
         for statement in render.bronze(self.name, model):
             self.execute(statement)
-        for feed in FEEDS:
+        for feed in PORTABLE_FEEDS:
             path = write_bronze_rows(landing, feed, self.folder)
             columns = column_types(model, feed, "TIMESTAMP")
             self.connection._duck_conn.execute(  # an INSERT through the emulator takes seconds per thousand rows
@@ -91,7 +91,7 @@ class LocalBigQuery(platforms.BigQuery):
     def load_bronze(self, landing: Path, model) -> None:
         for statement in render.bronze(self.name, model):
             self.execute(statement)
-        for feed in FEEDS:
+        for feed in PORTABLE_FEEDS:
             path = write_bronze_rows(landing, feed, self.folder)
             columns = column_types(model, feed, "TIMESTAMPTZ")
             self.db.execute(

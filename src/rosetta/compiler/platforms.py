@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from rosetta.compiler import render
-from rosetta.generator.writer import FEEDS
+from rosetta.generator.writer import PORTABLE_FEEDS
 from rosetta.semantic.model import SemanticModel
 
 LAYERS = ("bronze", "silver", "gold")
@@ -105,7 +105,7 @@ class Snowflake:
             self.execute(statement)
         self.execute(f"CREATE STAGE IF NOT EXISTS {render.STAGE}")
         self.execute(f"REMOVE @{render.STAGE}")  # files of an earlier seed or size must not be loaded again
-        for feed in FEEDS:
+        for feed in PORTABLE_FEEDS:
             for path in feed_files(landing, feed):
                 source = f"file://{path.resolve().as_posix()}"
                 self.execute(f"PUT '{source}' @{render.STAGE}/{feed.folder}/ OVERWRITE = TRUE")
@@ -167,7 +167,7 @@ class BigQuery:
         )
         now = datetime.now(timezone.utc).isoformat()
         jobs = []
-        for feed in FEEDS:
+        for feed in PORTABLE_FEEDS:
             target = f"{self.client.project}.bronze.{feed.name}_raw"
             for path in feed_files(landing, feed):
                 data = as_text_rows(path, feed.fmt, f"{feed.folder}/{path.name}", now)

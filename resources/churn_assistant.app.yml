@@ -1,0 +1,23 @@
+# The chat page. The whole repository is its source, because it uses the same agent code, prompt and function
+# definitions as the evaluation. `databricks bundle run churn_assistant` starts it; Free Edition stops it after 24 hours.
+#
+# It acts as the person using it (user_api_scopes), so masks and row filters apply to them. Its own service
+# principal is given nothing: there is no `resources` block on purpose (ADR 008).
+resources:
+  apps:
+    churn_assistant:
+      name: rosetta-churn-assistant
+      description: Ask why AcmeTel customers may leave. Synthetic data, governed functions only.
+      source_code_path: ../
+      user_api_scopes:
+        - sql
+        - model-serving
+      config:
+        command: [streamlit, run, app/app.py]
+        env:
+          - name: ROSETTA_CATALOG
+            value: ${var.catalog}
+          - name: DATABRICKS_WAREHOUSE_ID
+            value: ${var.warehouse_id}
+          - name: AGENT_ENDPOINT
+            value: ${var.agent_endpoint}

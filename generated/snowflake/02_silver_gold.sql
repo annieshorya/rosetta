@@ -531,18 +531,22 @@ CREATE OR REPLACE TABLE gold.usage_daily
 COMMENT = 'Usage per service per day: data in MB, voice in minutes, SMS count.'
 AS
 SELECT
-  service_key,
-  customer_key,
+  u.service_key,
+  u.customer_key,
+  c.state,
   CAST(event_ts AS DATE) AS usage_date,
   ROUND(COALESCE(SUM(IFF(event_type = 'DATA', quantity, NULL)), 0), 1) AS data_mb,
   ROUND(COALESCE(SUM(IFF(event_type = 'VOICE', quantity, NULL)), 0) / 60, 1) AS voice_minutes,
   COUNT_IF(event_type = 'SMS') AS sms_count,
   COUNT(*) AS event_count
-FROM silver.usage_event
+FROM silver.usage_event AS u
+LEFT JOIN silver.customer AS c
+  ON c.customer_key = u.customer_key
 GROUP BY
   1,
   2,
-  3;
+  3,
+  4;
 
 CREATE OR REPLACE TABLE gold.customer_risk
 COMMENT = 'Churn risk per customer from two explainable signals: a drop in mobile data use and late payments. Holds no contact details.'
@@ -556,6 +560,7 @@ WITH mobile_customers AS (
 ), measured AS (
   SELECT
     c.customer_key,
+    c.state,
     c.segment,
     c.plan_codes,
     c.avg_monthly_spend_aud,
@@ -600,6 +605,7 @@ WITH as_of AS (
 )
 SELECT
   i.customer_key,
+  c.state,
   i.invoice_id,
   i.service_key,
   s.plan_code,
@@ -620,7 +626,9 @@ SELECT
 FROM silver.invoice AS i
 CROSS JOIN as_of AS a
 JOIN silver.service AS s
-  ON s.service_key = i.service_key;
+  ON s.service_key = i.service_key
+LEFT JOIN silver.customer AS c
+  ON c.customer_key = i.customer_key;
 
 CREATE OR REPLACE TABLE silver.rule_results
 AS

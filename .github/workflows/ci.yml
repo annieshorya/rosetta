@@ -40,3 +40,19 @@ jobs:
       - name: Validate the Databricks bundle
         if: env.DATABRICKS_TOKEN != ''
         run: databricks bundle validate -t dev
+
+  # The unit tests use a scripted model, so they never load the packages the deployed app talks to Databricks with.
+  app-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install exactly what the app installs
+        run: pip install -r requirements.txt
+
+      - name: Load the packages
+        run: PYTHONPATH=src:app python -c "import chat, streamlit; from databricks_langchain import ChatDatabricks"

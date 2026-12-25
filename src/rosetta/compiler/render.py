@@ -13,7 +13,7 @@ from sqlglot.optimizer.qualify import qualify
 
 from rosetta.compiler import dialects, pipeline
 from rosetta.compiler.pipeline import View
-from rosetta.generator.writer import CRM_COLUMNS, FEEDS
+from rosetta.generator.writer import CRM_COLUMNS, PORTABLE_FEEDS
 from rosetta.semantic.apply import desired_state
 from rosetta.semantic.model import SemanticModel
 
@@ -30,9 +30,10 @@ def quote(text: str) -> str:
 
 def bronze_columns(model: SemanticModel) -> dict[str, list[str]]:
     """The source columns of each bronze table, from the approved mappings."""
-    columns = {f"bronze.{feed.name}_raw": [] for feed in FEEDS}
+    columns = {f"bronze.{feed.name}_raw": [] for feed in PORTABLE_FEEDS}
     for table, column in model.mappings:
-        columns[table].append(column)
+        if table in columns:  # call notes are on Databricks only
+            columns[table].append(column)
     crm = columns["bronze.crm_customers_raw"]
     if set(crm) != set(CRM_COLUMNS):
         raise ValueError(f"CRM file columns and mappings.yaml differ: {sorted(set(crm) ^ set(CRM_COLUMNS))}")
@@ -78,7 +79,7 @@ def snowflake_copy(model: SemanticModel) -> list[str]:
         "json": "(TYPE = JSON)",
     }
     statements = []
-    for feed in FEEDS:
+    for feed in PORTABLE_FEEDS:
         columns = bronze_columns(model)[f"bronze.{feed.name}_raw"]
         if feed.fmt == "csv":
             values = [f"${i}" for i in range(1, len(columns) + 1)]

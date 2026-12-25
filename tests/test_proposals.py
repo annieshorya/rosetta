@@ -100,7 +100,7 @@ def test_pr_body_flags_what_needs_a_human():
     attention = body.split("### Needs attention")[1].split("###")[0]
     assert "suburb" in attention and "email" not in attention
     assert "Proposed as personal data (1)" in body
-    assert "PII columns flagged (recall): 1 of 10" in body
+    assert "PII columns flagged (recall): 1 of 11" in body
     assert "customer.state" in body
 
 

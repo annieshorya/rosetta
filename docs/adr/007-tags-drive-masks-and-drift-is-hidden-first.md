@@ -38,8 +38,9 @@ of email addresses is readable.
 * A column is unmasked from the end of the pipeline refresh until the tagging task finishes, about a minute.
   Reading bronze needs a grant, and nobody but the owner has one.
 * Group changes take a few minutes to take effect in policies.
-* The row filter works on tables that have a state column. Tables without one, such as `gold.invoice_history`, are
-  not filtered, so a regional team should be granted only the tables that are.
+* The row filter works on tables that have a state column. Phase 5 left `gold.customer_risk`, `gold.invoice_history`
+  and `gold.usage_daily` without one, so they were not filtered. Phase 6 added it
+  ([ADR 008](008-every-door-uses-the-viewers-own-access.md)).
 * Files in the landing volume are not masked. Access to them is controlled by grants on the volume.
 * A person who can only see masked values cannot join tables on phone number or email.
 * Merging a drift pull request classifies the column. Using it in silver is a separate change to the pipeline.

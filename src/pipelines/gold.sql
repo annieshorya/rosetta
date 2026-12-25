@@ -2,6 +2,9 @@
 --
 -- "Recent" windows are measured from the latest usage event in the data (as_of_date), not from
 -- today, so the numbers stay the same however long after generation the pipeline runs.
+--
+-- Every table with a customer_key also has the customer's state. The row filter works on that column, so a table
+-- without it would show a regional team every customer (ADR 007).
 
 CREATE OR REFRESH MATERIALIZED VIEW gold.customer_360
 COMMENT 'One row per customer: profile, services, last 6 months of billing and last 60 days of data usage.'
@@ -92,15 +95,17 @@ CREATE OR REFRESH MATERIALIZED VIEW gold.usage_daily
 COMMENT 'Usage per service per day: data in MB, voice in minutes, SMS count.'
 TBLPROPERTIES ('quality' = 'gold')
 AS SELECT
-  service_key,
-  customer_key,
+  u.service_key,
+  u.customer_key,
+  c.state,
   CAST(event_ts AS DATE)                                               AS usage_date,
   round(coalesce(sum(quantity) FILTER (WHERE event_type = 'DATA'), 0), 1)       AS data_mb,
   round(coalesce(sum(quantity) FILTER (WHERE event_type = 'VOICE'), 0) / 60, 1) AS voice_minutes,
   count_if(event_type = 'SMS')                                         AS sms_count,
   count(*)                                                             AS event_count
-FROM silver.usage_event
-GROUP BY 1, 2, 3;
+FROM silver.usage_event u
+LEFT JOIN silver.customer c ON c.customer_key = u.customer_key
+GROUP BY 1, 2, 3, 4;
 
 -- Churn signals, defined once. The agent's functions read this table, so every answer uses the same rule:
 --   usage drop: mobile data in the last 30 days is more than 40% below the 30 days before
@@ -120,6 +125,7 @@ WITH mobile_customers AS (
 measured AS (
   SELECT
     c.customer_key,
+    c.state,
     c.segment,
     c.plan_codes,
     c.avg_monthly_spend_aud,
@@ -159,6 +165,7 @@ WITH as_of AS (
 )
 SELECT
   i.customer_key,
+  c.state,
   i.invoice_id,
   i.service_key,
   s.plan_code,
@@ -175,4 +182,5 @@ SELECT
   a.as_of_date
 FROM silver.invoice i
 CROSS JOIN as_of a
-JOIN silver.service s ON s.service_key = i.service_key;
+JOIN silver.service s ON s.service_key = i.service_key
+LEFT JOIN silver.customer c ON c.customer_key = i.customer_key;

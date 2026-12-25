@@ -91,6 +91,21 @@ entities:
       quantity: "Amount used: megabytes for data, seconds for voice, 1 for each SMS."
       unit: "Unit of quantity after normalisation: MB, sec or count."
 
+  call_note:
+    table: silver.call_note
+    description: What a support agent typed after a contact with a customer.
+    attributes:
+      note_id: Call note number, for example NOTE-000123.
+      customer_key:
+        description: The customer the note is about (see customer.customer_key).
+        pii: none
+      logged_at: When the note was written, in UTC.
+      channel: "How the customer got in touch: phone, chat, store or email."
+      note_text: The note exactly as typed. Free text, so it can hold names, emails, phone numbers, dates of birth and addresses.
+      redacted_note:
+        description: The note with the customer's own name and address, and any email, mobile number or date, replaced by a label. Empty if the customer is unknown.
+        pii: none
+
 # The raw tables proposals are made for. Their columns are mapped in mappings.yaml.
 sources:
   bronze.crm_customers_raw:
@@ -105,6 +120,9 @@ sources:
   bronze.usage_events_raw:
     source_system: usage
     entity: usage_event
+  bronze.call_notes_raw:
+    source_system: crm
+    entity: call_note
 
 # Other silver and gold tables. `columns_from` links same-named columns to entity attributes,
 # which then share the attribute's description and PII. Other columns are described here.
@@ -150,6 +168,13 @@ datasets:
         description: The rejected row as JSON. Can hold names, emails, phone numbers and dates of birth.
         pii: multiple
 
+  gold.call_notes:
+    entity: call_note
+    columns_from: [call_note, customer]
+    columns:
+      note_date:
+        description: Day the note was written (UTC).
+        pii: none
   gold.customer_360:
     entity: customer
     columns_from: [customer]
@@ -220,7 +245,7 @@ datasets:
         pii: none
   gold.invoice_history:
     entity: invoice
-    columns_from: [invoice, service]
+    columns_from: [invoice, service, customer]
     columns:
       payment_status:
         description: "paid_on_time, paid_late, overdue (unpaid past the due date) or not_yet_due, as of as_of_date."
@@ -245,7 +270,7 @@ datasets:
         pii: none
   gold.usage_daily:
     entity: usage_event
-    columns_from: [usage_event]
+    columns_from: [usage_event, customer]
     columns:
       usage_date:
         description: Day the usage happened (UTC).

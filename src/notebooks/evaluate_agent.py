@@ -49,7 +49,7 @@ DEFAULTS = {
     "run_id": "manual",
     "agent_endpoint": "databricks-meta-llama-3-3-70b-instruct",
     "judge_endpoint": "databricks-meta-llama-3-3-70b-instruct",
-    "prompt_version": "v1",
+    "prompt_version": "v2",
     "max_questions": "0",
 }
 params = {}

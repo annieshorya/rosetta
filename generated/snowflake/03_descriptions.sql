@@ -196,6 +196,7 @@ ALTER TABLE gold.monthly_revenue MODIFY
 ALTER TABLE gold.usage_daily MODIFY
   COLUMN service_key COMMENT 'The service that generated the event, found by its mobile number.',
   COLUMN customer_key COMMENT 'The customer who holds that service.',
+  COLUMN state COMMENT 'Australian state or territory of the customer\'s address, for example NSW.',
   COLUMN usage_date COMMENT 'Day the usage happened (UTC).',
   COLUMN data_mb COMMENT 'Mobile data used that day, in MB.',
   COLUMN voice_minutes COMMENT 'Voice call time that day, in minutes.',
@@ -204,6 +205,7 @@ ALTER TABLE gold.usage_daily MODIFY
 
 ALTER TABLE gold.customer_risk MODIFY
   COLUMN customer_key COMMENT 'Rosetta customer id, the number at the end of the CRM id (CUST-000123 is 123). Billing refers to customers by the same number.',
+  COLUMN state COMMENT 'Australian state or territory of the customer\'s address, for example NSW.',
   COLUMN segment COMMENT 'Customer segment: consumer or small_business.',
   COLUMN plan_codes COMMENT 'Sorted list of the plan codes on the customer\'s services.',
   COLUMN avg_monthly_spend_aud COMMENT 'Total invoiced in AUD over the last 6 months, divided by 6.',
@@ -218,6 +220,7 @@ ALTER TABLE gold.customer_risk MODIFY
 
 ALTER TABLE gold.invoice_history MODIFY
   COLUMN customer_key COMMENT 'The customer billed, found through the service.',
+  COLUMN state COMMENT 'Australian state or territory of the customer\'s address, for example NSW.',
   COLUMN invoice_id COMMENT 'Invoice number, for example INV-2026-000123.',
   COLUMN service_key COMMENT 'The service the invoice is for (see service.service_key).',
   COLUMN plan_code COMMENT 'Plan code in upper case, for example MOB-45 or NBN-100.',

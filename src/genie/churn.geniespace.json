@@ -1,0 +1,450 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "10000000000000000000000000000001",
+        "question": [
+          "How many customers are at high risk of leaving, by state?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000002",
+        "question": [
+          "Which plans bring in the most revenue?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000003",
+        "question": [
+          "How has monthly revenue changed this year?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000004",
+        "question": [
+          "Which 10 high-risk customers spend the most?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000005",
+        "question": [
+          "How much money is overdue?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "rosetta.gold.customer_360",
+        "column_configs": [
+          {
+            "column_name": "avg_monthly_spend_aud",
+            "description": [
+              "Average invoiced per month over the last 6 months, in AUD."
+            ],
+            "synonyms": [
+              "monthly spend",
+              "average spend"
+            ]
+          },
+          {
+            "column_name": "billed_6m_aud",
+            "description": [
+              "Total invoiced over the last 6 months, in AUD."
+            ]
+          },
+          {
+            "column_name": "date_of_birth",
+            "exclude": true
+          },
+          {
+            "column_name": "email",
+            "exclude": true
+          },
+          {
+            "column_name": "first_name",
+            "exclude": true
+          },
+          {
+            "column_name": "last_name",
+            "exclude": true
+          },
+          {
+            "column_name": "mobile",
+            "exclude": true
+          },
+          {
+            "column_name": "plan_codes",
+            "description": [
+              "Array of the customer's plan codes: MOB-25, MOB-45, MOB-65, NBN-50 or NBN-100. Use array_contains."
+            ],
+            "synonyms": [
+              "plans"
+            ]
+          },
+          {
+            "column_name": "segment",
+            "description": [
+              "consumer or small_business."
+            ],
+            "synonyms": [
+              "customer type"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state",
+            "description": [
+              "Australian state or territory where the customer lives."
+            ],
+            "synonyms": [
+              "region",
+              "territory"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "status",
+            "description": [
+              "active or inactive."
+            ],
+            "synonyms": [
+              "customer status"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "tenure_months",
+            "description": [
+              "Full months since the customer signed up."
+            ],
+            "synonyms": [
+              "tenure"
+            ]
+          }
+        ]
+      },
+      {
+        "identifier": "rosetta.gold.customer_risk",
+        "column_configs": [
+          {
+            "column_name": "data_change_pct",
+            "description": [
+              "Percent change in mobile data, last 30 days against the 30 days before. NULL without an active mobile service."
+            ]
+          },
+          {
+            "column_name": "has_usage_drop",
+            "description": [
+              "True when mobile data use fell by more than 40 percent in 30 days."
+            ]
+          },
+          {
+            "column_name": "pays_late",
+            "description": [
+              "True with 2 or more late payments in 6 months."
+            ]
+          },
+          {
+            "column_name": "risk_band",
+            "description": [
+              "Churn risk: high has both signals, medium has one, low has none."
+            ],
+            "synonyms": [
+              "churn risk",
+              "risk level"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "segment",
+            "description": [
+              "consumer or small_business."
+            ],
+            "synonyms": [
+              "customer type"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state",
+            "description": [
+              "Australian state or territory where the customer lives."
+            ],
+            "synonyms": [
+              "region",
+              "territory"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "rosetta.gold.invoice_history",
+        "column_configs": [
+          {
+            "column_name": "amount_aud",
+            "description": [
+              "Invoice amount in AUD."
+            ],
+            "synonyms": [
+              "invoice amount"
+            ]
+          },
+          {
+            "column_name": "payment_status",
+            "description": [
+              "paid_on_time, paid_late, overdue (unpaid past the due date) or not_yet_due."
+            ],
+            "synonyms": [
+              "invoice status"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "plan_code",
+            "description": [
+              "Plan the invoice is for: MOB is mobile, NBN is broadband."
+            ],
+            "synonyms": [
+              "plan"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state",
+            "description": [
+              "Australian state or territory where the customer lives."
+            ],
+            "synonyms": [
+              "region",
+              "territory"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "rosetta.gold.monthly_revenue",
+        "column_configs": [
+          {
+            "column_name": "customer_count",
+            "description": [
+              "Customers invoiced in this month, segment and plan. Do not add these up: a customer with two plans is counted in both."
+            ]
+          },
+          {
+            "column_name": "plan_code",
+            "description": [
+              "MOB is mobile, NBN is broadband."
+            ],
+            "synonyms": [
+              "plan"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "revenue_aud",
+            "description": [
+              "Invoiced revenue in AUD."
+            ],
+            "synonyms": [
+              "revenue",
+              "sales"
+            ]
+          },
+          {
+            "column_name": "revenue_month",
+            "description": [
+              "First day of the month the invoices were issued."
+            ]
+          },
+          {
+            "column_name": "segment",
+            "description": [
+              "consumer or small_business."
+            ],
+            "synonyms": [
+              "customer type"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "rosetta.gold.usage_daily",
+        "column_configs": [
+          {
+            "column_name": "data_mb",
+            "description": [
+              "Mobile data in MB."
+            ],
+            "synonyms": [
+              "data usage"
+            ]
+          },
+          {
+            "column_name": "sms_count",
+            "description": [
+              "Number of text messages."
+            ],
+            "synonyms": [
+              "texts"
+            ]
+          },
+          {
+            "column_name": "state",
+            "description": [
+              "Australian state or territory where the customer lives."
+            ],
+            "synonyms": [
+              "region",
+              "territory"
+            ],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "voice_minutes",
+            "description": [
+              "Voice calls in minutes."
+            ],
+            "synonyms": [
+              "call minutes"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "30000000000000000000000000000001",
+        "content": [
+          "Money is in Australian dollars.\n",
+          "The data ends on a fixed date: use as_of_date, or the latest usage_date, as today. Never use current_date().\n",
+          "Show customers by customer_key. Names, email addresses, phone numbers and dates of birth are not available here, so say so if asked for them.\n",
+          "Some people only see customers in their own state. Mention that the numbers cover the customers the person has access to when they ask for a company total.\n",
+          "monthly_revenue has no state and always covers the whole company. For revenue by state, add up amount_aud in invoice_history.\n"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "20000000000000000000000000000001",
+        "question": [
+          "How many customers are at high risk of leaving, by state?"
+        ],
+        "sql": [
+          "SELECT r.state, count(*) AS high_risk_customers\nFROM rosetta.gold.customer_risk r\nWHERE r.risk_band = 'high'\nGROUP BY r.state\nORDER BY high_risk_customers DESC"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000002",
+        "question": [
+          "How has monthly revenue changed this year?"
+        ],
+        "sql": [
+          "SELECT m.revenue_month, sum(m.revenue_aud) AS revenue_aud\nFROM rosetta.gold.monthly_revenue m\nGROUP BY m.revenue_month\nORDER BY m.revenue_month"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000003",
+        "question": [
+          "Which 10 high-risk customers spend the most?"
+        ],
+        "sql": [
+          "SELECT r.customer_key, r.segment, r.state, r.avg_monthly_spend_aud, r.data_change_pct, r.late_payments_6m\nFROM rosetta.gold.customer_risk r\nWHERE r.risk_band = 'high'\nORDER BY r.avg_monthly_spend_aud DESC, r.customer_key\nLIMIT 10"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000004",
+        "question": [
+          "How much money is overdue, by plan?"
+        ],
+        "sql": [
+          "SELECT i.plan_code, count(*) AS overdue_invoices, sum(i.amount_aud) AS overdue_aud\nFROM rosetta.gold.invoice_history i\nWHERE i.payment_status = 'overdue'\nGROUP BY i.plan_code\nORDER BY overdue_aud DESC"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000005",
+        "question": [
+          "How many active customers are on MOB-45?"
+        ],
+        "sql": [
+          "SELECT count(*) AS customers\nFROM rosetta.gold.customer_360 c\nWHERE c.status = 'active' AND array_contains(c.plan_codes, 'MOB-45')"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000006",
+        "question": [
+          "How much mobile data was used in the last 30 days, by state?"
+        ],
+        "sql": [
+          "SELECT u.state, round(sum(u.data_mb) / 1024, 1) AS data_gb\nFROM rosetta.gold.usage_daily u\nWHERE u.usage_date > date_sub((SELECT max(d.usage_date) FROM rosetta.gold.usage_daily d), 30)\nGROUP BY u.state\nORDER BY data_gb DESC"
+        ]
+      }
+    ],
+    "join_specs": [
+      {
+        "id": "40000000000000000000000000000001",
+        "left": {
+          "identifier": "rosetta.gold.customer_360",
+          "alias": "customer_360"
+        },
+        "right": {
+          "identifier": "rosetta.gold.customer_risk",
+          "alias": "customer_risk"
+        },
+        "sql": [
+          "`customer_360`.`customer_key` = `customer_risk`.`customer_key`",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"
+        ]
+      },
+      {
+        "id": "40000000000000000000000000000002",
+        "left": {
+          "identifier": "rosetta.gold.customer_360",
+          "alias": "customer_360"
+        },
+        "right": {
+          "identifier": "rosetta.gold.invoice_history",
+          "alias": "invoice_history"
+        },
+        "sql": [
+          "`customer_360`.`customer_key` = `invoice_history`.`customer_key`",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_MANY--"
+        ]
+      },
+      {
+        "id": "40000000000000000000000000000003",
+        "left": {
+          "identifier": "rosetta.gold.customer_360",
+          "alias": "customer_360"
+        },
+        "right": {
+          "identifier": "rosetta.gold.usage_daily",
+          "alias": "usage_daily"
+        },
+        "sql": [
+          "`customer_360`.`customer_key` = `usage_daily`.`customer_key`",
+          "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_MANY--"
+        ]
+      }
+    ]
+  }
+}

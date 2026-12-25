@@ -18,6 +18,7 @@ class Feed:
     folder: str  # folder under the landing path
     file_prefix: str
     fmt: str  # "csv" or "json" (JSON lines)
+    databricks_only: bool = False  # not loaded on Snowflake and BigQuery
 
 
 FEEDS = (
@@ -25,7 +26,9 @@ FEEDS = (
     Feed("billing_accounts", "billing_accounts", "accounts", "json"),
     Feed("billing_invoices", "billing_invoices", "invoices", "json"),
     Feed("usage_events", "usage", "events", "json"),
+    Feed("call_notes", "call_notes", "notes", "json", databricks_only=True),
 )
+PORTABLE_FEEDS = tuple(f for f in FEEDS if not f.databricks_only)
 
 CRM_COLUMNS = (
     "cust_id", "first_name", "last_name", "email", "mobile", "dob", "address_line",
