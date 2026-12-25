@@ -203,6 +203,74 @@ mappings:
         model: databricks-meta-llama-3-3-70b-instruct
         prompt: v1
         run_id: '648112534356141'
+  bronze.call_notes_raw:
+    channel:
+      maps_to: call_note.channel
+      description: The channel through which the customer contacted AcmeTel, such as phone, chat, or email.
+      pii: none
+      approved_in: pending
+      proposed:
+        maps_to: call_note.channel
+        pii: none
+        confidence: 0.8
+        rationale: The column is short, has few distinct values and its name matches the target attribute.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '213476723630306'
+    cust_ref:
+      maps_to: customer.customer_key
+      description: The customer the note is about, written as CUST-000123 or in billing's short form.
+      pii: none
+      approved_in: pending
+      proposed:
+        maps_to: customer.source_customer_id
+        pii: none
+        confidence: 0.8
+        rationale: The column name and common shapes suggest a customer identifier.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '213476723630306'
+    logged_at:
+      maps_to: call_note.logged_at
+      description: The timestamp when a call note was logged in the CRM system.
+      pii: none
+      approved_in: pending
+      proposed:
+        maps_to: call_note.logged_at
+        pii: none
+        confidence: 0.8
+        rationale: The column name and inferred type suggest a timestamp, and the high distinctness and lack of
+          nulls support this.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '213476723630306'
+    note:
+      maps_to: call_note.note_text
+      description: Free text a support agent typed after a customer contact. It can hold the customer's name, email,
+        phone number, date of birth or address.
+      pii: multiple
+      approved_in: pending
+      proposed:
+        maps_to: call_note.note_text
+        pii: name
+        confidence: 0.8
+        rationale: The column's varied and lengthy string values suggest it may contain diverse customer data.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '213476723630306'
+    note_no:
+      maps_to: call_note.note_id
+      description: The note number from the CRM system.
+      pii: none
+      approved_in: pending
+      proposed:
+        maps_to: call_note.note_id
+        pii: none
+        confidence: 0.8
+        rationale: The shape and distinctness of the values suggest a unique identifier.
+        model: databricks-meta-llama-3-3-70b-instruct
+        prompt: v1
+        run_id: '213476723630306'
   bronze.crm_customers_raw:
     address_line:
       maps_to: customer.address_line
