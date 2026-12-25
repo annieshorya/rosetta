@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 
 from rosetta.agent.graph import build_agent, message_text, read_prompt
 from rosetta.agent.tools import parse_functions
-from rosetta.agent.warehouse import build_tools, warehouse_runner
+from rosetta.agent.warehouse import LookupFailed, build_tools, warehouse_runner
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN_HEADER = "x-forwarded-access-token"
@@ -51,6 +51,19 @@ class Step:
 class Answer:
     text: str
     steps: tuple[Step, ...]
+
+
+def explain(problem: Exception) -> str:
+    """What the page says when a question fails: which part failed, without the technical text."""
+    if isinstance(problem, LookupFailed) and problem.function == "search_call_notes":
+        return (
+            "The search over call notes is not available. It may still be building, or your account may not "
+            "have access to it. "
+            "Questions about one customer or the at-risk list do not need it."
+        )
+    if isinstance(problem, LookupFailed):
+        return "The data could not be read. The warehouse may be starting, or you may not have access to this data."
+    return "The assistant could not answer because of a technical problem. The reason is in the app's log."
 
 
 def user_client(headers):

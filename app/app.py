@@ -62,7 +62,7 @@ if question:
         st.error(f"{problem} Reload the page to sign in again.")
     except Exception as problem:
         print(f"Question failed: {type(problem).__name__}: {problem}")  # app log; never the question or a token
-        st.error("That question could not be answered. The model or the warehouse may be busy: try again in a minute.")
+        st.error(chat.explain(problem))
     else:
         messages += [
             {"role": "user", "content": question},

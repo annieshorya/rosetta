@@ -38,7 +38,7 @@ for value in (catalog, embedding_endpoint):
 ENDPOINT = "rosetta-search"
 SOURCE = f"{catalog}.ai.call_note_source"
 INDEX = f"{catalog}.ai.{SEARCH_INDEX}"
-WAIT_MINUTES = 45
+WAIT_MINUTES = 90
 
 # COMMAND ----------
 
@@ -127,9 +127,9 @@ def wait_until_online():
             seen = state
         if "FAILED" in state:
             raise RuntimeError(f"The index failed: {json.dumps(status)}")
-        if state.startswith("ONLINE") and "UPDAT" not in state and "TRIGGERED" not in state:
-            return status
         # ONLINE_TRIGGERED_UPDATE is a sync in progress; ONLINE_NO_PENDING_UPDATE is a finished one.
+        if state in ("ONLINE", "ONLINE_NO_PENDING_UPDATE"):
+            return status
         time.sleep(20)
     raise TimeoutError(f"The index was still {seen} after {WAIT_MINUTES} minutes. Run the job again later.")
 

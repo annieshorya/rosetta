@@ -13,7 +13,7 @@ import re
 
 dbutils.widgets.text("catalog", "rosetta")
 dbutils.widgets.text("nsw_customer", "1561")
-dbutils.widgets.text("other_customer", "124")  # lives in Victoria
+dbutils.widgets.text("other_customer", "223")  # lives in Victoria
 catalog = dbutils.widgets.get("catalog").strip()
 if not re.fullmatch(r"[A-Za-z0-9_]+", catalog):
     raise ValueError(f"Catalog name must be letters, digits or underscores, got {catalog!r}")
@@ -39,12 +39,22 @@ result = {
         f"SELECT customer_key, total_matching FROM {catalog}.ai.list_at_risk_customers(max_rows => 3)"
     ),
 }
+def count_or_no_access(table, key):
+    """An identity that may only use the functions has no grant on the tables behind them."""
+    try:
+        return rows(f"SELECT count(*) FROM {table} WHERE customer_key = {key}")[0][0]
+    except Exception as err:
+        if "INSUFFICIENT_PERMISSIONS" not in str(err):
+            raise
+        return "no access"
+
+
 # Every way to reach a customer's rows. For the New South Wales team other_customer must give 0 everywhere, and the
 # search may only return New South Wales customers.
 for name, key in people.items():
     result[f"rows_for_{name}"] = {
         **{
-            t: rows(f"SELECT count(*) FROM {catalog}.gold.{t} WHERE customer_key = {key}")[0][0]
+            t: count_or_no_access(f"{catalog}.gold.{t}", key)
             for t in ("customer_360", "customer_risk", "invoice_history", "usage_daily", "call_notes")
         },
         **{
@@ -52,12 +62,18 @@ for name, key in people.items():
             for f in ("get_customer_summary", "get_billing_history", "get_usage_trend", "get_call_notes")
         },
     }.items()
-found = rows(
-    f"SELECT customer_key, redacted_note FROM {catalog}.ai.search_call_notes('calls keep dropping at home', 10)"
-)
-result["search"] = found
-keys = ", ".join(r[0] for r in found) or "NULL"
-result["search_states"] = rows(f"SELECT DISTINCT state FROM {table} WHERE customer_key IN ({keys}) ORDER BY state")
+try:
+    found = rows(
+        f"SELECT customer_key, redacted_note FROM {catalog}.ai.search_call_notes('calls keep dropping at home', 10)"
+    )
+    keys = ", ".join(r[0] for r in found) or "NULL"
+    result["search"] = found
+    result["search_states"] = rows(f"SELECT DISTINCT state FROM {table} WHERE customer_key IN ({keys}) ORDER BY state")
+except Exception as err:
+    # AI Search checks the person asking, also inside a function, and only the owner may read the index (ADR 008).
+    if "PERMISSION_DENIED" not in str(err):
+        raise
+    result["search"] = [["no access"]]
 result = {name: [list(row) for row in value] for name, value in result.items()}
 for name, value in result.items():
     print(name)

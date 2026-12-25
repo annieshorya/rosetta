@@ -22,6 +22,14 @@ NO_ROWS = "No rows."
 Run = Callable[[str, list[tuple[str, object, str]]], tuple[list[str], list[Sequence]]]
 
 
+class LookupFailed(RuntimeError):
+    """A governed function could not be run. `function` is its name."""
+
+    def __init__(self, function: str, reason: str) -> None:
+        super().__init__(f"{function}: {reason}")
+        self.function = function
+
+
 def _tool(function: Function, catalog: str, run: Run) -> StructuredTool:
     types = {p.name: p.type for p in function.params}
     fields = {
@@ -37,7 +45,10 @@ def _tool(function: Function, catalog: str, run: Run) -> StructuredTool:
         # Left out, not sent as NULL, so the function's own default applies.
         given = [(name, value, types[name]) for name, value in arguments.items() if value is not None]
         named = ", ".join(f"{name} => :{name}" for name, _, _ in given)
-        columns, rows = run(f"SELECT * FROM {catalog}.ai.{function.name}({named})", given)
+        try:
+            columns, rows = run(f"SELECT * FROM {catalog}.ai.{function.name}({named})", given)
+        except Exception as err:
+            raise LookupFailed(function.name, str(err)) from err
         if not rows:
             return NO_ROWS
         out = io.StringIO()

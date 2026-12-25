@@ -19,7 +19,7 @@ All data is synthetic and generated from a seed: the same seed gives byte-identi
 | 3 | LangGraph agent over Unity Catalog functions, MLflow evaluation | Done; agent evaluated on Databricks |
 | 4 | Snowflake and BigQuery targets, cross-platform parity test | Done; all three platforms give the same answers |
 | 5 | Column masks, row filters, schema drift to pull request | Done; checked on Databricks as different users |
-| 6 | Databricks App, AI Search, Genie, dashboard | Built and tested locally; not yet run on Databricks |
+| 6 | Databricks App, AI Search, Genie, dashboard | Live on Databricks; note search works for the owner only |
 
 ## Architecture
 
@@ -231,7 +231,7 @@ flowchart LR
   audit log, drift, agent scores).
 
 The search index knows nothing about masks or row filters, so it is only asked which notes are closest. The text is
-read from a filtered table. Phase 5 also left three gold tables without a state column, and so without a row filter.
+read from a filtered table. Only the owner may use the index for now, so the search refuses everyone else. Phase 5 also left three gold tables without a state column, and so without a row filter.
 They have one now.
 
 Why it is built this way: [ADR 008](docs/adr/008-every-door-uses-the-viewers-own-access.md).
@@ -371,7 +371,7 @@ databricks bundle run load_data --params "reset=true"      # new source files, c
 databricks bundle run medallion --full-refresh-all         # the files were replaced, so start again
 databricks bundle run apply_metadata                       # tags for the new columns
 databricks bundle run verify                               # also checks that no note kept its customer's details
-databricks bundle run search_index                         # the first run can take up to 45 minutes
+databricks bundle run search_index                         # the first run can take an hour
 databricks bundle run agent_eval                           # all 29 questions
 databricks bundle run churn_assistant                      # starts the app and prints its address
 ```

@@ -78,8 +78,7 @@ langsmith==0.18.3
 mako==1.4.3
 markupsafe==3.0.4
 matplotlib==3.11.2
-mcp==2.4.1
-mcp-types==2.4.1
+mcp==1.30.0
 meteorjson==3.13.0
 mlflow==3.19.0
 mlflow-skinny==3.19.0

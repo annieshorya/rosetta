@@ -25,7 +25,8 @@ NEEDED = ("customer_risk", "invoice_history", "call_notes")
 missing = [t for t in NEEDED if not spark.catalog.tableExists(f"{catalog}.gold.{t}")]
 if missing:
     raise RuntimeError(f"Missing gold tables: {', '.join(missing)}. Refresh the rosetta-medallion pipeline first.")
-if not spark.catalog.tableExists(f"{catalog}.ai.{SEARCH_INDEX}"):
+# Not tableExists: it opens the table, and Spark cannot open a search index.
+if spark.sql(f"SHOW TABLES IN {catalog}.ai LIKE '{SEARCH_INDEX}'").count() == 0:
     raise RuntimeError("The AI Search index does not exist yet. Run the rosetta-search-index job first.")
 
 # COMMAND ----------

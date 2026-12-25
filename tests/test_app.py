@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage
 from streamlit.testing.v1 import AppTest
 
 from rosetta.agent.tools import TOOL_NAMES, parse_functions
-from rosetta.agent.warehouse import NO_ROWS, build_tools, warehouse_runner
+from rosetta.agent.warehouse import NO_ROWS, LookupFailed, build_tools, warehouse_runner
 from semantic_fixtures import ROOT
 
 sys.path.insert(0, str(ROOT / "app"))
@@ -91,6 +91,20 @@ def test_a_failed_statement_is_an_error_not_an_empty_answer():
         warehouse_runner(SimpleNamespace(statement_execution=api), "w1")("SELECT 1", [])
 
 
+def test_the_page_says_which_lookup_failed():
+    def refused(sql, parameters):
+        raise RuntimeError("no such index")
+
+    tools = {t.name: t for t in build_tools(FUNCTIONS, "rosetta", refused)}
+    with pytest.raises(LookupFailed) as search:
+        tools["search_call_notes"].invoke({"search_text": "calls drop"})
+    with pytest.raises(LookupFailed) as summary:
+        tools["get_customer_summary"].invoke({"customer_id": 1})
+    assert "search over call notes" in chat.explain(search.value)
+    assert "could not be read" in chat.explain(summary.value)
+    assert "no such index" not in chat.explain(search.value) + chat.explain(summary.value)
+
+
 def scripted_agent(monkeypatch, *messages):
     monkeypatch.setattr(chat, "warehouse_runner", lambda client, warehouse_id: Recorder())
     return chat.make_agent(None, SETTINGS, llm=ScriptedModel(messages=iter(messages)))
@@ -150,7 +164,7 @@ def test_the_page_hides_the_details_of_an_error(page, monkeypatch):
     page.run()
     page.chat_input[0].set_value("Is 31 at risk?").run()
     assert not page.exception
-    assert "could not be answered" in page.error[0].value and "abc" not in page.error[0].value
+    assert "technical problem" in page.error[0].value and "abc" not in page.error[0].value
 
 
 def test_the_pinned_list_covers_what_the_page_asks_for():

@@ -9,3 +9,5 @@ langchain==1.2.10
 langgraph==1.0.10
 langgraph-prebuilt==1.0.8
 pyyaml>=6
+# databricks-langchain loads langchain-mcp-adapters, which cannot be imported with mcp 2.
+mcp<2
